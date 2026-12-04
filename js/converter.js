@@ -25,7 +25,7 @@ window.ConverterApp = (function () {
   let activeCatFilter = 'all';
 
   const ACRYLIC_BRANDS = ['ak', 'tamiya', 'mrHobby', 'vallejo', 'lifecolor', 'hataka', 'modelMasterAcryl'];
-  const ENAMEL_BRANDS = ['humbrol', 'modelMasterEnamel'];
+  const ENAMEL_BRANDS = ['humbrol', 'revell', 'modelMasterEnamel'];
 
   function norm(str) {
     return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -103,10 +103,12 @@ window.ConverterApp = (function () {
   function renderStats() {
     const db = window.COLOR_DB || [];
     const humbrolCount = db.filter(c => c.humbrol).length;
+    const revellCount = db.filter(c => c.revell).length;
     const tamiyaCount = db.filter(c => c.tamiya).length;
     const vallejoCount = db.filter(c => c.vallejo).length;
     dbStats.innerHTML = `
       <span class="stat-pill"><strong>${db.length}</strong> Colori totali</span>
+      <span class="stat-pill"><strong>${revellCount}</strong> Revell Enamel</span>
       <span class="stat-pill"><strong>${humbrolCount}</strong> Humbrol</span>
       <span class="stat-pill"><strong>${tamiyaCount}</strong> Tamiya</span>
       <span class="stat-pill"><strong>${vallejoCount}</strong> Vallejo</span>
@@ -184,7 +186,7 @@ window.ConverterApp = (function () {
     if (!q) return 0;
 
     if (brand === 'all') {
-      const fields = ['ak', 'name', 'standard', 'mrHobby', 'tamiya', 'vallejo', 'hataka', 'humbrol', 'modelMaster', 'lifecolor'];
+      const fields = ['ak', 'name', 'standard', 'mrHobby', 'tamiya', 'vallejo', 'hataka', 'humbrol', 'revell', 'modelMaster', 'lifecolor'];
       for (const f of fields) {
         const tokens = tokenizeCode(row[f]);
         if (tokens.includes(q)) return 3;
@@ -205,8 +207,13 @@ window.ConverterApp = (function () {
     const val = row[brand];
     if (!val) return 0;
     const tokens = tokenizeCode(val);
-    // Exact token match (e.g. Humbrol "33" matches "33" with highest priority)
+    // Exact token match (e.g. Humbrol "33" or Revell "08")
     if (tokens.includes(q)) return 3;
+    // Leading-zero numeric equivalence (e.g. searching "8" matches Revell "08")
+    if (/^\d+$/.test(q)) {
+      const qNum = String(parseInt(q, 10));
+      if (tokens.some(t => /^\d+$/.test(t) && String(parseInt(t, 10)) === qNum)) return 3;
+    }
     // Strip prefixes like XF-, HTK-_, RC, C, H for forgiving lookup
     const strippedTokens = tokens.map(t => t.replace(/^(xf-|x-|htk-_|htk-|rc|ua|lc|c|h)/, ''));
     const strippedQ = q.replace(/^(xf-|x-|htk-_|htk-|rc|ua|lc|c|h)/, '');
@@ -334,7 +341,8 @@ window.ConverterApp = (function () {
           <div>
             <h3>${escapeHtml(row.name)}</h3>
             <div class="result-meta">
-              <span>AK Ref: <code>${escapeHtml(row.ak)}</code></span>
+              ${row.ak ? `<span>AK Ref: <code>${escapeHtml(row.ak)}</code></span>` : ''}
+              ${!row.ak && row.revell ? `<span>Revell Enamel: <code>${escapeHtml(row.revell)}</code></span>` : ''}
               ${row.standard ? `<span>Standard: <code>${escapeHtml(row.standard)}</code></span>` : ''}
             </div>
           </div>
@@ -384,6 +392,7 @@ window.ConverterApp = (function () {
         row.modelMasterAcryl ? `Model Master Acryl: ${row.modelMasterAcryl}` : '',
         '--- SMALTI (ENAMELS) ---',
         row.humbrol ? `Humbrol: ${row.humbrol}` : '',
+        row.revell ? `Revell Enamel: ${row.revell}` : '',
         row.modelMasterEnamel ? `Model Master Enamel: ${row.modelMasterEnamel}` : ''
       ].filter(Boolean).join('\n');
 
@@ -401,9 +410,9 @@ window.ConverterApp = (function () {
     });
 
     fullTableBody.innerHTML = rows.map(r => `
-      <tr data-ak="${escapeHtml(r.ak)}">
+      <tr data-ak="${escapeHtml(r.ak)}" data-revell="${escapeHtml(r.revell)}">
         <td><span class="swatch-dot" style="background:${r.hex};"></span></td>
-        <td><code>${escapeHtml(r.ak)}</code></td>
+        <td><code>${escapeHtml(r.ak || '—')}</code></td>
         <td><strong>${escapeHtml(r.name)}</strong></td>
         <td>${escapeHtml(r.standard || '—')}</td>
         <td>${escapeHtml(r.mrHobby || '—')}</td>
@@ -412,6 +421,7 @@ window.ConverterApp = (function () {
         <td>${escapeHtml(r.hataka || '—')}</td>
         <td>${escapeHtml(r.lifecolor || '—')}</td>
         <td><strong>${escapeHtml(r.humbrol || '—')}</strong></td>
+        <td><strong>${escapeHtml(r.revell || '—')}</strong></td>
         <td>${escapeHtml(r.modelMaster || '—')}</td>
       </tr>
     `).join('');
@@ -419,9 +429,16 @@ window.ConverterApp = (function () {
     fullTableBody.querySelectorAll('tr').forEach(tr => {
       tr.addEventListener('click', () => {
         const akCode = tr.dataset.ak;
-        brandSelect.value = 'ak';
-        updateBrandHelpers();
-        codeInput.value = akCode;
+        const revCode = tr.dataset.revell;
+        if (akCode) {
+          brandSelect.value = 'ak';
+          updateBrandHelpers();
+          codeInput.value = akCode;
+        } else if (revCode) {
+          brandSelect.value = 'revell';
+          updateBrandHelpers();
+          codeInput.value = revCode;
+        }
         btnClear.hidden = false;
         runSearch();
         fullTableCard.hidden = true;

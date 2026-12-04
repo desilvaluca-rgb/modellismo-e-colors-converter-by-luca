@@ -15,12 +15,15 @@
   <!-- ==================== LOCK SCREEN ==================== -->
   <div id="lock-screen" class="lock-screen" aria-modal="true" role="dialog">
     <div class="lock-card">
-      <div class="lock-logo">
-        <span class="logo-icon">🎨</span>
-        <div>
-          <h1>Modellismo &amp; Colors Converter</h1>
-          <p class="lock-subtitle">by Luca &bull; Laboratorio Colori Modellismo</p>
+      <div class="lock-top-row">
+        <div class="lock-logo">
+          <span class="logo-icon">🎨</span>
+          <div>
+            <h1>Modellismo &amp; Colors Converter</h1>
+            <p class="lock-subtitle">by Luca &bull; Laboratorio Colori Modellismo</p>
+          </div>
         </div>
+        <button type="button" class="btn btn-ghost btn-sm btn-theme-toggle" title="Cambia tema chiaro/scuro">☀️ Chiara</button>
       </div>
       <p class="lock-desc">Inserisci la password per accedere al convertitore colori, al calcolatore diluizioni, agli appunti e al lettore documenti.</p>
       <form id="lock-form" class="lock-form" autocomplete="off">
@@ -48,7 +51,7 @@
         <span class="brand-badge">🎨</span>
         <div>
           <span class="brand-title">Modellismo &amp; Colors Converter by Luca</span>
-          <span class="brand-sub">Tabella AK Real Colors &bull; 251 Colori</span>
+          <span class="brand-sub">AK Real Colors + Revell Enamels &bull; 290 Colori</span>
         </div>
       </div>
 
@@ -69,6 +72,7 @@
       </nav>
 
       <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost btn-sm btn-theme-toggle" title="Cambia modalità scura / chiara">☀️ Chiara</button>
         <button id="btn-lock-app" class="btn btn-ghost btn-sm" title="Blocca app con password">🔒 Blocca</button>
       </div>
     </header>
@@ -92,6 +96,7 @@
               <select id="brand-select">
                 <optgroup label="Smalti (Enamels)">
                   <option value="humbrol">Humbrol (Smalto / Enamel)</option>
+                  <option value="revell">Revell Enamel (Email Color — Smalto)</option>
                   <option value="modelMasterEnamel">Model Master Enamel (15xx–27xx)</option>
                 </optgroup>
                 <optgroup label="Acrilici non ad acqua (Alcol / Lacca)">
@@ -174,6 +179,7 @@
                   <th>Hataka<br><small>Acrilico</small></th>
                   <th>Lifecolor<br><small>Acrilico Acqua</small></th>
                   <th>Humbrol<br><small>Smalto Enamel</small></th>
+                  <th>Revell Enamel<br><small>Email Color</small></th>
                   <th>Model Master<br><small>Enamel / Acryl</small></th>
                 </tr>
               </thead>
@@ -202,7 +208,7 @@
                 <button type="button" class="type-card active" data-type="enamel">
                   <span class="type-badge enamel">Smalto</span>
                   <strong>Enamels (Smalti)</strong>
-                  <small>Humbrol, Model Master Enamel</small>
+                  <small>Humbrol, Revell Enamel, Model Master</small>
                   <span class="thinner-tag">Diluente: White Spirit</span>
                 </button>
                 <button type="button" class="type-card" data-type="acrylic-alcohol">

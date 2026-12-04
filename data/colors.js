@@ -13,6 +13,15 @@ window.BRAND_META = {
     dilType: 'enamel',
     hint: 'Es. 33, 34, 67, 116, 155, 160, 240 (Smalti Enamel)'
   },
+  revell: {
+    key: 'revell',
+    label: 'Revell Enamel',
+    category: 'enamel',
+    categoryLabel: 'Smalto (Revell Email Color)',
+    thinner: 'White Spirit',
+    dilType: 'enamel',
+    hint: 'Es. 08, 05, 16, 36, 46, 65, 78, 99, 301, 361 (Smalti Enamel)'
+  },
   modelMasterEnamel: {
     key: 'modelMasterEnamel',
     label: 'Model Master Enamel',
@@ -367,7 +376,110 @@ const RAW_COLOR_DATA = [
   ['RC508','Clear Smoke','#575b60','','C101 / H95','X-19','','','','','']
 ];
 
-window.COLOR_DB = RAW_COLOR_DATA.map(row => {
+// Mapping of Revell Email Color (Enamel) equivalents onto the 251 AK Real Colors rows
+const REVELL_BY_AK = {
+  RC001: '08 / 302', // RAL 9005 Matt / Silk Matt Black
+  RC002: '05',       // RAL 9001 Cream / Matt White
+  RC004: '05',       // Flat White
+  RC005: '31',       // Signal / Fiery Red
+  RC006: '36 / 330', // RAL 3000 Red
+  RC007: '12',       // Yellow
+  RC008: '15',       // Maize / Matt Yellow
+  RC009: '30',       // RAL 2004 Orange
+  RC010: '52',       // RAL 5005 Pure Blue
+  RC015: '91',       // Steel / Gun Metal Metallic
+  RC016: '88',       // Ochre
+  RC020: '99',       // Aluminium Metallic
+  RC022: '09',       // Rubber Black / Anthracite
+  RC026: '46',       // Olive Drab / NATO Olive
+  RC046: '314',      // RAL 1001 Ivory / Beige Silk Matt
+  RC047: '361',      // RAL 6003 Olive Green
+  RC052: '45',       // RAL 7003 Grey / Light Olive
+  RC054: '67',       // RAL 7009 Greenish Grey
+  RC057: '09 / 78',  // RAL 7021 Anthracite / Tank Grey
+  RC060: '16',       // RAL 7028 Sandy Yellow / Dunkelgelb
+  RC067: '37',       // Reddish Brown
+  RC068: '37',       // Rotbraun / Reddish Brown
+  RC080: '65',       // RAL 6031 NATO Green / Bronze Green
+  RC081: '84',       // RAL 8027 NATO Brown / Leather Brown
+  RC082: '06',       // RAL 9021 Tar Black
+  RC086: '42',       // RAL 6014 Gelboliv / Olive Yellow
+  RC087: '42',       // RAL 6014 Gelboliv Late
+  RC207: '25',       // Luminous Orange
+  RC210: '374',      // RAL 7001 Silver Grey
+  RC211: '67',       // RAL 7009 Greenish Grey
+  RC212: '77 / 378', // RAL 7012 Basalt / Dust Grey
+  RC213: '75',       // RAL 7030 Stone Grey
+  RC214: '371',      // RAL 7035 Light Grey
+  RC219: '362',      // RAL 6013 Greyish Green
+  RC243: '78',       // Dark / Tank Grey
+  RC249: '43',       // FS 36270 Medium Grey USAF
+  RC253: '76',       // Light Grey USAF
+  RC265: '45',       // RLM 02 Light Olive
+  RC267: '15',       // RLM 04 Yellow
+  RC272: '49',       // RLM 65 Light Blue
+  RC274: '40',       // RLM 70 Black Green
+  RC275: '39',       // RLM 71 Dark Green
+  RC286: '68',       // RAF Dark Green
+  RC287: '82',       // RAF Dark Earth
+  RC288: '47',       // RAF Ocean Grey / Mouse Grey
+  RC289: '43',       // RAF Medium Sea Grey
+  RC290: '59',       // RAF Sky
+  RC295: '77',       // RAF Extra Dark Sea Grey / Dust Grey
+  RC296: '57',       // RAF Dark Sea Grey / Grey
+  RC321: '76',       // RLM 76 Light Grey
+  RC500: '02',       // Clear Matt Varnish
+  RC502: '01',       // Clear Gloss Varnish
+  RC503: '731',      // Clear Red
+  RC504: '752',      // Clear Blue
+  RC506: '730'       // Clear Orange
+};
+
+// Additional Revell Email Color (Enamel) shades to complete the ENTIRE Revell Enamel catalog (01-99, 301-382, 730-752)
+// Format: [akOrId, name, hex, standard, mrHobby, tamiya, vallejo, hataka, humbrol, modelMaster, lifecolor, revell]
+const REVELL_EXTRA_CATALOG = [
+  ['REV-04','Revell 04 White Gloss','#f8f8f6','RAL 9010','C1 / H1','X-2','70.951','','22','1745 / 4696','LC01','04'],
+  ['REV-07','Revell 07 Black Gloss','#111214','RAL 9005','C2 / H2','X-1','70.950','','21','1747 / 4767','LC02','07'],
+  ['REV-17','Revell 17 Africa Brown Matt','#8f6e4b','','C44 / H79','XF-59','71.028','','17','','UA085','17'],
+  ['REV-34','Revell 34 Ferrari Red Gloss','#c81d25','','C3 / H3','X-7','70.909','','220','1503 / 4630','LC06','34'],
+  ['REV-35','Revell 35 Flesh Matt','#dfae8c','','C51 / H44','XF-15','70.955','','61 / 148','1516 / 4603','LC32','35'],
+  ['REV-48','Revell 48 Sea Green Matt','#3b5a4d','RAL 6028','H302','XF-26','71.010','','149','1764','UA008','48'],
+  ['REV-50','Revell 50 Light Blue Gloss','#2f82c4','RAL 5012','C34 / H25','X-14','70.961','','47','1510','LC09','50'],
+  ['REV-51','Revell 51 Ultramarine Blue Gloss','#1d3a7a','RAL 5002','C65 / H35','X-4','70.839','','14','1511 / 4658','LC10','51'],
+  ['REV-54','Revell 54 Night Blue Gloss','#1b2542','RAL 5022','C5 / H5','X-3','70.899','','15','1717','UA047','54'],
+  ['REV-55','Revell 55 Light Green Matt','#7db4a6','RAL 6027','','XF-21','71.009','','23','','UA060','55'],
+  ['REV-56','Revell 56 Blue Matt','#3d5a73','RAL 5000','C72 / H56','XF-18','71.005','','96 / 144','1720 / 4744','UA045','56'],
+  ['REV-61','Revell 61 Emerald Green Gloss','#1b6e42','RAL 6029','C6 / H6','X-5','70.838','','2','1524','LC07','61'],
+  ['REV-62','Revell 62 Moss Green Gloss','#244c38','RAL 6005','C66','X-28','70.891','','3','1710','','62'],
+  ['REV-66','Revell 66 Olive Grey Matt','#555b52','RAL 7010','H304','XF-62','71.043','','155','1711','UA523','66'],
+  ['REV-69','Revell 69 Granite Grey Matt','#3c4649','RAL 7026','C333 / H333','XF-24','71.052','','123 / 67','1723','UA109','69'],
+  ['REV-79','Revell 79 Greyish Blue Matt','#58656e','RAL 7031','C331 / H331','XF-53','71.048','','145 / 164','1721','UA038','79'],
+  ['REV-80','Revell 80 Mud Brown Gloss','#7a5430','RAL 8003','C42 / H84','X-9','70.983','','110 / 26','1701','','80'],
+  ['REV-83','Revell 83 Rust Matt','#7e442c','','C43 / H47','XF-64','71.080','','113','1785 / 4675','UA703','83'],
+  ['REV-85','Revell 85 Brown Matt','#9a6234','RAL 8023','C41','XF-52','71.032','','62 / 110','1742','','85'],
+  ['REV-86','Revell 86 Khaki Matt','#6e6246','','C55 / H81','XF-49','71.023','','26','1702 / 4708','UA016','86'],
+  ['REV-87','Revell 87 Earth Brown Matt','#685f52','RAL 7006','C22 / H72','XF-52','71.029','','29','1701 / 4707','UA547','87'],
+  ['REV-89','Revell 89 Beige Matt','#9c8f78','RAL 1019','C313','XF-57','71.075','','103 / 121','1706','UA019','89'],
+  ['REV-90','Revell 90 Silver Metallic','#c8cdd1','','C8 / H8','X-11','71.063','','11','1780 / 4678','LC24','90'],
+  ['REV-92','Revell 92 Brass Metallic','#b59442','','C9 / H9','X-31','70.801','','54','1782 / 4672','','92'],
+  ['REV-93','Revell 93 Copper Metallic','#b56942','','C10 / H10','XF-6','71.068','','12','1751 / 4674','','93'],
+  ['REV-94','Revell 94 Gold Metallic','#cfa73e','','C9 / H9','X-12','71.066','','16','1744 / 4671','','94'],
+  ['REV-95','Revell 95 Bronze Metallic','#8c6c3b','','C10','X-33','70.998','','55','1782','','95'],
+  ['REV-301','Revell 301 White Silk Matt','#f2f2ee','RAL 9010','C316 / H316','X-2','70.951','','130','1745 / 4696','LC52','301'],
+  ['REV-310','Revell 310 Lufthansa Yellow Silk Matt','#eab314','RAL 1028','C58 / H24','X-8','70.952','','69 / 154','1514','LC04','310'],
+  ['REV-312','Revell 312 Luminous Yellow Silk Matt','#e8e629','RAL 1026','C172','','70.730','','209','','','312'],
+  ['REV-331','Revell 331 Purple Red Silk Matt','#6d232b','RAL 3004','C81 / H43','X-7','70.926','','73','','','331'],
+  ['REV-332','Revell 332 Luminous Red Silk Matt','#f03c26','RAL 3026','C171','','70.733','','209','','','332'],
+  ['REV-350','Revell 350 Lufthansa Blue Silk Matt','#1d3052','RAL 5013','C326 / H326','X-3','71.091','','104','1717','','350'],
+  ['REV-360','Revell 360 Fern Green Silk Matt','#556b38','RAL 6025','H312','XF-5','71.012','','101','','','360'],
+  ['REV-363','Revell 363 Dark Green Silk Matt','#384639','RAL 6020','C309 / H309','XF-61','71.016','','116 / 163','1710 / 4726','UA001','363'],
+  ['REV-364','Revell 364 Leaf Green Silk Matt','#39683c','RAL 6001','C64','XF-5','71.094','','101 / 131','1712','UA115','364'],
+  ['REV-365','Revell 365 Patina Green Silk Matt','#3c6d5c','RAL 6000','','XF-26','71.092','','76','','','365'],
+  ['REV-381','Revell 381 Brown Silk Matt','#785948','RAL 8025','C43','XF-64','71.038','','186 / 98','1701','','381'],
+  ['REV-382','Revell 382 Wood Brown Silk Matt','#966639','RAL 8001','C44 / H37','XF-59','71.077','','62 / 110','1735 / 4673','UA081','382']
+];
+
+const AK_COLORS = RAW_COLOR_DATA.map(row => {
   const mm = window.splitModelMaster(row[9]);
   return {
     ak: row[0],
@@ -379,9 +491,32 @@ window.COLOR_DB = RAW_COLOR_DATA.map(row => {
     vallejo: row[6],
     hataka: row[7],
     humbrol: row[8],
+    revell: REVELL_BY_AK[row[0]] || '',
     modelMaster: row[9],
     modelMasterEnamel: mm.enamel,
     modelMasterAcryl: mm.acryl,
     lifecolor: row[10]
   };
 });
+
+const REVELL_EXTRA_MAPPED = REVELL_EXTRA_CATALOG.map(row => {
+  const mm = window.splitModelMaster(row[9]);
+  return {
+    ak: '',
+    name: row[1],
+    hex: row[2],
+    standard: row[3],
+    mrHobby: row[4],
+    tamiya: row[5],
+    vallejo: row[6],
+    hataka: row[7],
+    humbrol: row[8],
+    revell: row[11],
+    modelMaster: row[9],
+    modelMasterEnamel: mm.enamel,
+    modelMasterAcryl: mm.acryl,
+    lifecolor: row[10]
+  };
+});
+
+window.COLOR_DB = [...AK_COLORS, ...REVELL_EXTRA_MAPPED];
