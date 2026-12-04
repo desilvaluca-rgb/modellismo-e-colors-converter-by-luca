@@ -14,7 +14,6 @@ window.AuthApp = (function () {
   const appShell = document.getElementById('app-shell');
   const lockForm = document.getElementById('lock-form');
   const pwInput = document.getElementById('lock-password');
-  const rememberChk = document.getElementById('lock-remember');
   const lockError = document.getElementById('lock-error');
   const togglePwBtn = document.getElementById('toggle-pw-visibility');
   const btnLockApp = document.getElementById('btn-lock-app');
@@ -114,10 +113,17 @@ window.AuthApp = (function () {
   }
 
   function init() {
-    const saved = localStorage.getItem(AUTH_KEY) || sessionStorage.getItem(AUTH_KEY);
-    if (saved === PASSWORD_HASH) {
-      unlock();
+    // Sicurezza: rimuove sempre eventuali accessi memorizzati in precedenza
+    // in modo che ogni nuova apertura (es. dal pulsante sul Cockpit) richieda sempre la password.
+    try {
+      localStorage.removeItem(AUTH_KEY);
+      sessionStorage.removeItem(AUTH_KEY);
+    } catch {
+      // ignore
     }
+
+    appShell.hidden = true;
+    lockScreen.hidden = false;
 
     togglePwBtn.addEventListener('click', () => {
       pwInput.type = pwInput.type === 'password' ? 'text' : 'password';
@@ -130,11 +136,6 @@ window.AuthApp = (function () {
       const entered = pwInput.value;
       const hash = await sha256(entered);
       if (hash === PASSWORD_HASH) {
-        if (rememberChk.checked) {
-          localStorage.setItem(AUTH_KEY, hash);
-        } else {
-          sessionStorage.setItem(AUTH_KEY, hash);
-        }
         unlock();
       } else {
         lockError.hidden = false;
