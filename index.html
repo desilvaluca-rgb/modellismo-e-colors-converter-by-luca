@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=5" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
   <!-- PDF.js for reading uploaded PDFs with selectable text -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 </head>
@@ -512,18 +512,38 @@
           </div>
         </div>
 
-        <!-- Upload Dropzone -->
-        <div id="doc-dropzone" class="card dropzone">
-          <div class="dropzone-inner">
-            <span class="drop-ico">📂</span>
-            <div>
-              <strong>Trascina qui un PDF o un file di testo</strong>
-              <p class="muted">Supporta .pdf, .txt, .md, .csv, .json, .html, .log, .xml — elaborazione 100% locale nel browser</p>
+        <!-- Upload Dropzone + Google Drive Loader -->
+        <div class="reader-sources-grid">
+          <div id="doc-dropzone" class="card dropzone">
+            <div class="dropzone-inner">
+              <span class="drop-ico">📂</span>
+              <div>
+                <strong>Carica dal PC (PDF o Testo)</strong>
+                <p class="muted">Trascina qui o scegli .pdf, .txt, .md, .csv, .json, .html, .log, .xml</p>
+              </div>
+              <label class="btn btn-primary file-btn">
+                Scegli File
+                <input type="file" id="doc-file-input" accept=".pdf,.txt,.md,.csv,.json,.html,.htm,.xml,.log,text/*" multiple hidden />
+              </label>
             </div>
-            <label class="btn btn-primary file-btn">
-              Scegli File
-              <input type="file" id="doc-file-input" accept=".pdf,.txt,.md,.csv,.json,.html,.htm,.xml,.log,text/*" multiple hidden />
-            </label>
+          </div>
+
+          <div class="card gdrive-card">
+            <div class="gdrive-header">
+              <div class="gdrive-title-wrap">
+                <span class="drop-ico">☁️</span>
+                <div>
+                  <strong>Carica da Google Drive / Google Docs</strong>
+                  <p class="muted">Incolla il link di un PDF, file di testo o Google Doc dal tuo Drive (viene salvato in elenco)</p>
+                </div>
+              </div>
+              <a href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">🌐 Apri Drive</a>
+            </div>
+            <div class="gdrive-form">
+              <input type="text" id="gdrive-name-input" placeholder="Titolo (opzionale, es. Manuale P-51)" />
+              <input type="text" id="gdrive-url-input" placeholder="Incolla link Google Drive / Docs o ID file..." />
+              <button type="button" id="btn-load-gdrive" class="btn btn-primary btn-sm">☁️ Carica da Drive</button>
+            </div>
           </div>
         </div>
 
@@ -551,7 +571,9 @@
                 </div>
               </div>
               <div class="reader-toolbar-right">
+                <a id="btn-open-drive-ext" href="#" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" hidden>↗️ Apri su Drive</a>
                 <button type="button" id="btn-copy-selection" class="btn btn-secondary btn-sm">📋 Copia Selezione</button>
+                <button type="button" id="btn-paste-clip-notes" class="btn btn-secondary btn-sm" title="Incolla il testo appena copiato (Ctrl+C) dal PDF/Drive direttamente negli Appunti">📥 Incolla Copiato → Appunti</button>
                 <button type="button" id="btn-send-to-notes" class="btn btn-primary btn-sm">📝 Invia Selezione ad Appunti</button>
               </div>
             </div>
@@ -573,13 +595,13 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script src="data/colors.js?v=5"></script>
-  <script src="js/auth.js?v=5"></script>
-  <script src="js/converter.js?v=5"></script>
-  <script src="js/dilution.js?v=5"></script>
-  <script src="js/airbrush.js?v=5"></script>
-  <script src="js/notes.js?v=5"></script>
-  <script src="js/reader.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="data/colors.js?v=6"></script>
+  <script src="js/auth.js?v=6"></script>
+  <script src="js/converter.js?v=6"></script>
+  <script src="js/dilution.js?v=6"></script>
+  <script src="js/airbrush.js?v=6"></script>
+  <script src="js/notes.js?v=6"></script>
+  <script src="js/reader.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>

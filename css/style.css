@@ -1477,6 +1477,79 @@ textarea {
 }
 
 /* ==================== READER TAB ==================== */
+.reader-sources-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.reader-sources-grid .card {
+  margin-bottom: 0;
+}
+
+.gdrive-card {
+  border: 1px solid var(--blue);
+  background: var(--blue-soft);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gdrive-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gdrive-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gdrive-title-wrap p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+}
+
+.gdrive-form {
+  display: grid;
+  grid-template-columns: 0.75fr 1.25fr auto;
+  gap: 8px;
+}
+
+.gdrive-form input {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.gdrive-iframe-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+}
+
+.gdrive-tip-bar {
+  background: var(--blue-soft);
+  border: 1px solid var(--blue);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.gdrive-iframe {
+  width: 100%;
+  height: 580px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+
 .dropzone {
   border: 2px dashed var(--border-strong);
   background: rgba(232, 122, 36, 0.04);
@@ -1678,7 +1751,9 @@ textarea {
 
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 980px) {
-  .search-grid {
+  .search-grid,
+  .reader-sources-grid,
+  .gdrive-form {
     grid-template-columns: 1fr;
   }
   .search-btn-wrap {
