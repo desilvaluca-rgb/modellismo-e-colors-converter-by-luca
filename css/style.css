@@ -1262,6 +1262,98 @@ textarea {
   font-weight: 700;
 }
 
+/* ==================== AIRBRUSH TAB ==================== */
+#ab-nozzle-presets .preset-btn small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 500;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+.psi-header-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.psi-readout {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.psi-readout small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.psi-slider {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+
+.psi-presets {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.ab-status-pill {
+  padding: 10px 13px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+}
+
+.ab-status-pill.ok {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: #86efac;
+}
+
+.ab-status-pill.warn {
+  background: var(--amber-soft);
+  border-color: var(--amber);
+  color: #fde68a;
+}
+
+[data-theme="light"] .ab-status-pill.ok {
+  color: #15803d;
+}
+
+[data-theme="light"] .ab-status-pill.warn {
+  color: #92400e;
+}
+
+.ab-tips-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ab-tip-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 12.5px;
+}
+
+.ab-tip-box strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 /* ==================== NOTES TAB ==================== */
 .header-actions {
   display: flex;

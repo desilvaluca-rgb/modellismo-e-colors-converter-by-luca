@@ -69,6 +69,7 @@ window.App = (function () {
     window.AuthApp.init();
     window.ConverterApp.init();
     window.DilutionApp.init();
+    window.AirbrushApp.init();
     window.NotesApp.init();
     window.ReaderApp.init();
   }

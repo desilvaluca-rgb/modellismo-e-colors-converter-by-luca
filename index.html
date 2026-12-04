@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=5" />
   <!-- PDF.js for reading uploaded PDFs with selectable text -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 </head>
@@ -61,6 +61,9 @@
         </button>
         <button class="nav-tab" data-tab="dilution" role="tab" aria-selected="false">
           <span class="tab-ico">💧</span> Diluizione
+        </button>
+        <button class="nav-tab" data-tab="airbrush" role="tab" aria-selected="false">
+          <span class="tab-ico">🎯</span> Airbrush
         </button>
         <button class="nav-tab" data-tab="notes" role="tab" aria-selected="false">
           <span class="tab-ico">📝</span> Appunti &amp; Miscele
@@ -318,6 +321,116 @@
         </div>
       </section>
 
+      <!-- ==================== TAB 2B: AIRBRUSH ==================== -->
+      <section id="tab-airbrush" class="tab-panel" role="tabpanel">
+        <div class="section-header">
+          <div>
+            <h2>Calcolatore Airbrush (PSI &amp; Dima Ugello)</h2>
+            <p class="muted">Calcola la diluizione ottimale per aerografo in base alla pressione (<strong>PSI / Bar</strong>), alla dima dell'ugello (<strong>0,2 • 0,3 • 0,4 • 0,5 mm</strong>) e al tipo di colore (<strong>Enamels</strong>, <strong>Acrilico a Isopropilico</strong> o <strong>Acrilico ad Acqua</strong>).</p>
+          </div>
+        </div>
+
+        <div class="dilution-layout">
+          <!-- Left: Airbrush Setup Controls -->
+          <div class="card dilution-controls">
+            <!-- 1. Paint Type -->
+            <div class="calc-block">
+              <label class="block-title">1. Tipo di Colore per Aerografo</label>
+              <div class="paint-type-grid" id="ab-paint-type">
+                <button type="button" class="type-card active" data-type="enamel">
+                  <span class="type-badge enamel">Smalto</span>
+                  <strong>Enamels (Smalti)</strong>
+                  <small>Humbrol, Revell Enamel, Model Master</small>
+                  <span class="thinner-tag">Diluente: White Spirit</span>
+                </button>
+                <button type="button" class="type-card" data-type="acrylic-alcohol">
+                  <span class="type-badge alcohol">Acrilico IPA</span>
+                  <strong>Acrilico a Isopropilico</strong>
+                  <small>Tamiya X/XF, Mr. Hobby, AK RC</small>
+                  <span class="thinner-tag">Diluente: Alcool Isopropilico</span>
+                </button>
+                <button type="button" class="type-card" data-type="acrylic-water">
+                  <span class="type-badge water">Acrilico Acqua</span>
+                  <strong>Acrilico ad Acqua</strong>
+                  <small>Vallejo, Lifecolor, Model Master Acryl</small>
+                  <span class="thinner-tag warn">NO Alcool Isopropilico / NO White Spirit</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. Nozzle Size -->
+            <div class="calc-block">
+              <label class="block-title">2. Dima Ugello (Duse Aerografo)</label>
+              <div class="preset-row" id="ab-nozzle-presets">
+                <button type="button" class="preset-btn" data-nozzle="0.2">0,2 mm<br><small>Dettaglio</small></button>
+                <button type="button" class="preset-btn active" data-nozzle="0.3">0,3 mm<br><small>Universale</small></button>
+                <button type="button" class="preset-btn" data-nozzle="0.4">0,4 mm<br><small>Campiture</small></button>
+                <button type="button" class="preset-btn" data-nozzle="0.5">0,5 mm<br><small>Fondi/Primer</small></button>
+              </div>
+            </div>
+
+            <!-- 3. PSI Pressure -->
+            <div class="calc-block">
+              <label class="block-title">3. Pressione di Lavoro (PSI / Bar)</label>
+              <div class="psi-header-row">
+                <span class="psi-readout" id="ab-psi-readout">15 PSI <small>(1,03 bar)</small></span>
+                <span class="muted" id="ab-psi-zone">Pressione ideale per dettaglio e mimetiche</span>
+              </div>
+              <input type="range" id="ab-psi-slider" class="psi-slider" min="8" max="35" step="1" value="15" />
+              <div class="preset-row psi-presets" id="ab-psi-presets">
+                <button type="button" class="preset-btn" data-psi="10">10 PSI</button>
+                <button type="button" class="preset-btn active" data-psi="15">15 PSI</button>
+                <button type="button" class="preset-btn" data-psi="20">20 PSI</button>
+                <button type="button" class="preset-btn" data-psi="25">25 PSI</button>
+                <button type="button" class="preset-btn" data-psi="30">30 PSI</button>
+              </div>
+            </div>
+
+            <!-- 4. Paint Volume -->
+            <div class="calc-block">
+              <label class="block-title">4. Volume di Colore Puro da preparare</label>
+              <div class="preset-row" id="ab-vol-presets">
+                <button type="button" class="preset-btn" data-vol="1">1 ml</button>
+                <button type="button" class="preset-btn active" data-vol="2.5">2,5 ml</button>
+                <button type="button" class="preset-btn" data-vol="5">5 ml</button>
+                <button type="button" class="preset-btn" data-vol="10">10 ml</button>
+              </div>
+              <div class="custom-input-row">
+                <label for="ab-custom-vol">Volume personalizzato (ml):</label>
+                <input type="number" id="ab-custom-vol" min="0.2" max="200" step="0.1" value="2.5" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Airbrush Recommendation & Table -->
+          <div class="dilution-output-col">
+            <div id="ab-result-card" class="card dil-result-card"></div>
+
+            <div class="card">
+              <div class="card-header-row">
+                <h3>Confronto Dime Ugello alla PSI selezionata</h3>
+                <button type="button" id="btn-save-ab-note" class="btn btn-secondary btn-sm">📝 Salva Setup negli Appunti</button>
+              </div>
+              <div class="table-scroll">
+                <table class="summary-table">
+                  <thead>
+                    <tr>
+                      <th>Ugello</th>
+                      <th>Diluizione %</th>
+                      <th>Diluente (ml)</th>
+                      <th>Contagocce</th>
+                      <th>Insulina (UI)</th>
+                      <th>Siringa 2,5 ml</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ab-summary-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== TAB 3: NOTES & CUSTOM MIXES ==================== -->
       <section id="tab-notes" class="tab-panel" role="tabpanel">
         <div class="section-header">
@@ -460,12 +573,13 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script src="data/colors.js?v=4"></script>
-  <script src="js/auth.js?v=4"></script>
-  <script src="js/converter.js?v=4"></script>
-  <script src="js/dilution.js?v=4"></script>
-  <script src="js/notes.js?v=4"></script>
-  <script src="js/reader.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="data/colors.js?v=5"></script>
+  <script src="js/auth.js?v=5"></script>
+  <script src="js/converter.js?v=5"></script>
+  <script src="js/dilution.js?v=5"></script>
+  <script src="js/airbrush.js?v=5"></script>
+  <script src="js/notes.js?v=5"></script>
+  <script src="js/reader.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>
