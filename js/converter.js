@@ -1,0 +1,442 @@
+/**
+ * ModelColor Pro — Color Converter Module
+ * Supports searching by brand/code, splitting results into Acrylics & Enamels,
+ * filtering by paint category, and jumping to Dilution Calculator or Notes.
+ */
+
+window.ConverterApp = (function () {
+  const brandSelect = document.getElementById('brand-select');
+  const codeInput = document.getElementById('code-input');
+  const datalist = document.getElementById('brand-codes-list');
+  const brandHint = document.getElementById('brand-hint');
+  const btnClear = document.getElementById('btn-clear-search');
+  const btnSearch = document.getElementById('btn-search-color');
+  const btnBrowse = document.getElementById('btn-browse-all');
+  const btnCloseTable = document.getElementById('btn-close-table');
+  const tableFilterInput = document.getElementById('table-filter-input');
+  const fullTableCard = document.getElementById('full-table-card');
+  const fullTableBody = document.getElementById('full-table-body');
+  const resultsContainer = document.getElementById('converter-results');
+  const quickCodesList = document.getElementById('quick-codes-list');
+  const quickCodesBar = document.getElementById('quick-codes-bar');
+  const categoryFilter = document.getElementById('category-filter');
+  const dbStats = document.getElementById('db-stats');
+
+  let activeCatFilter = 'all';
+
+  const ACRYLIC_BRANDS = ['ak', 'tamiya', 'mrHobby', 'vallejo', 'lifecolor', 'hataka', 'modelMasterAcryl'];
+  const ENAMEL_BRANDS = ['humbrol', 'modelMasterEnamel'];
+
+  function norm(str) {
+    return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function tokenizeCode(val) {
+    return String(val || '')
+      .split('/')
+      .map(s => norm(s))
+      .filter(Boolean);
+  }
+
+  function init() {
+    renderStats();
+    updateBrandHelpers();
+    renderFullTable('');
+
+    brandSelect.addEventListener('change', () => {
+      updateBrandHelpers();
+      if (codeInput.value.trim()) {
+        runSearch();
+      } else {
+        renderWelcomeOrSample();
+      }
+    });
+
+    codeInput.addEventListener('input', () => {
+      btnClear.hidden = !codeInput.value.trim();
+      runSearch();
+    });
+
+    codeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runSearch();
+      }
+    });
+
+    btnClear.addEventListener('click', () => {
+      codeInput.value = '';
+      btnClear.hidden = true;
+      renderWelcomeOrSample();
+      codeInput.focus();
+    });
+
+    btnSearch.addEventListener('click', runSearch);
+
+    btnBrowse.addEventListener('click', () => {
+      fullTableCard.hidden = !fullTableCard.hidden;
+      if (!fullTableCard.hidden) {
+        fullTableCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+
+    btnCloseTable.addEventListener('click', () => {
+      fullTableCard.hidden = true;
+    });
+
+    tableFilterInput.addEventListener('input', () => {
+      renderFullTable(tableFilterInput.value);
+    });
+
+    categoryFilter.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      categoryFilter.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      activeCatFilter = chip.dataset.cat;
+      runSearch();
+    });
+
+    renderWelcomeOrSample();
+  }
+
+  function renderStats() {
+    const db = window.COLOR_DB || [];
+    const humbrolCount = db.filter(c => c.humbrol).length;
+    const tamiyaCount = db.filter(c => c.tamiya).length;
+    const vallejoCount = db.filter(c => c.vallejo).length;
+    dbStats.innerHTML = `
+      <span class="stat-pill"><strong>${db.length}</strong> Colori totali</span>
+      <span class="stat-pill"><strong>${humbrolCount}</strong> Humbrol</span>
+      <span class="stat-pill"><strong>${tamiyaCount}</strong> Tamiya</span>
+      <span class="stat-pill"><strong>${vallejoCount}</strong> Vallejo</span>
+    `;
+  }
+
+  function getUniqueCodesForBrand(brand) {
+    const set = new Set();
+    for (const row of window.COLOR_DB) {
+      const val = row[brand];
+      if (!val) continue;
+      if (brand === 'standard' || brand === 'name') {
+        set.add(val);
+      } else {
+        val.split('/').map(s => s.trim()).filter(Boolean).forEach(code => set.add(code));
+      }
+    }
+    return Array.from(set);
+  }
+
+  function updateBrandHelpers() {
+    const brand = brandSelect.value;
+    const meta = window.BRAND_META[brand];
+    if (meta) {
+      brandHint.textContent = `${meta.categoryLabel} — ${meta.hint}`;
+    } else if (brand === 'standard') {
+      brandHint.textContent = 'Es. RAL 7028, FS 34087, BS381C/241';
+    } else if (brand === 'name') {
+      brandHint.textContent = 'Es. Olive Drab, RLM 02, Dunkelgelb, RAF Dark Green';
+    } else {
+      brandHint.textContent = 'Cerca per qualsiasi codice o nome in tutte le marche.';
+    }
+
+    datalist.innerHTML = '';
+    quickCodesList.innerHTML = '';
+
+    if (brand === 'all' || brand === 'name') {
+      quickCodesBar.hidden = true;
+      return;
+    }
+
+    const codes = getUniqueCodesForBrand(brand);
+    // Sort numerically when numeric
+    codes.sort((a, b) => {
+      const na = parseFloat(a.replace(/[^0-9.]/g, ''));
+      const nb = parseFloat(b.replace(/[^0-9.]/g, ''));
+      if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+      return a.localeCompare(b);
+    });
+
+    codes.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c;
+      datalist.appendChild(opt);
+    });
+
+    quickCodesBar.hidden = false;
+    const sample = codes.slice(0, 14);
+    sample.forEach(c => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quick-code-btn';
+      btn.textContent = c;
+      btn.addEventListener('click', () => {
+        codeInput.value = c;
+        btnClear.hidden = false;
+        runSearch();
+      });
+      quickCodesList.appendChild(btn);
+    });
+  }
+
+  function matchRow(row, brand, query) {
+    const q = norm(query);
+    if (!q) return 0;
+
+    if (brand === 'all') {
+      const fields = ['ak', 'name', 'standard', 'mrHobby', 'tamiya', 'vallejo', 'hataka', 'humbrol', 'modelMaster', 'lifecolor'];
+      for (const f of fields) {
+        const tokens = tokenizeCode(row[f]);
+        if (tokens.includes(q)) return 3;
+      }
+      for (const f of fields) {
+        if (norm(row[f]).includes(q)) return 1;
+      }
+      return 0;
+    }
+
+    if (brand === 'name' || brand === 'standard') {
+      const v = norm(row[brand]);
+      if (v === q) return 3;
+      if (v.includes(q)) return 2;
+      return 0;
+    }
+
+    const val = row[brand];
+    if (!val) return 0;
+    const tokens = tokenizeCode(val);
+    // Exact token match (e.g. Humbrol "33" matches "33" with highest priority)
+    if (tokens.includes(q)) return 3;
+    // Strip prefixes like XF-, HTK-_, RC, C, H for forgiving lookup
+    const strippedTokens = tokens.map(t => t.replace(/^(xf-|x-|htk-_|htk-|rc|ua|lc|c|h)/, ''));
+    const strippedQ = q.replace(/^(xf-|x-|htk-_|htk-|rc|ua|lc|c|h)/, '');
+    if (strippedQ && strippedTokens.includes(strippedQ)) return 2;
+    if (norm(val).includes(q)) return 1;
+    return 0;
+  }
+
+  function runSearch() {
+    const brand = brandSelect.value;
+    const query = codeInput.value.trim();
+
+    if (!query) {
+      renderWelcomeOrSample();
+      return;
+    }
+
+    const scored = [];
+    for (const row of window.COLOR_DB) {
+      const score = matchRow(row, brand, query);
+      if (score > 0) scored.push({ row, score });
+    }
+
+    // If we have exact matches (score === 3), prioritize them; still show partial if none exact
+    const exact = scored.filter(s => s.score === 3);
+    const matches = (exact.length > 0 ? exact : scored.sort((a, b) => b.score - a.score)).map(s => s.row);
+
+    renderResults(matches, brand, query);
+  }
+
+  function renderWelcomeOrSample() {
+    const brand = brandSelect.value;
+    // Show first 3 representative colors that have codes for the selected brand
+    const sample = window.COLOR_DB.filter(r => brand === 'all' || brand === 'name' || r[brand]).slice(0, 3);
+    resultsContainer.innerHTML = `
+      <div class="muted" style="margin-bottom:4px;font-size:12.5px;">
+        Suggerimento: digita un codice colore sopra oppure clicca uno dei codici rapidi. Ecco alcuni esempi dalla tabella:
+      </div>
+    `;
+    sample.forEach(row => {
+      resultsContainer.appendChild(buildResultCard(row, brand));
+    });
+  }
+
+  function renderResults(matches, brand, query) {
+    resultsContainer.innerHTML = '';
+
+    if (matches.length === 0) {
+      const brandLabel = window.BRAND_META[brand]?.label || brand;
+      const availableCount = brand !== 'all' && brand !== 'name'
+        ? getUniqueCodesForBrand(brand).length
+        : window.COLOR_DB.length;
+
+      resultsContainer.innerHTML = `
+        <div class="empty-state">
+          <h3>Nessuna corrispondenza trovata per "${escapeHtml(query)}"</h3>
+          <p class="muted">
+            Il codice <strong>${escapeHtml(query)}</strong> non è presente nello schema <em>tabella di conversione.pdf</em> (AK Real Colors) per <strong>${escapeHtml(brandLabel)}</strong>.
+            ${brand !== 'all' ? `<br/>Nella tabella sono presenti <strong>${availableCount}</strong> codici per ${escapeHtml(brandLabel)}: usa i codici rapidi sopra oppure clicca "Mostra Tabella" per consultare tutto l'elenco.` : ''}
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    const countInfo = document.createElement('div');
+    countInfo.className = 'muted';
+    countInfo.style.fontSize = '12.5px';
+    countInfo.innerHTML = `Trovate <strong>${matches.length}</strong> corrispondenze nella tabella di conversione:`;
+    resultsContainer.appendChild(countInfo);
+
+    matches.slice(0, 30).forEach(row => {
+      resultsContainer.appendChild(buildResultCard(row, brand));
+    });
+  }
+
+  function buildMatchRow(brandKey, codeVal, searchedBrand) {
+    const meta = window.BRAND_META[brandKey];
+    const isHighlighted = searchedBrand === brandKey;
+    const rowEl = document.createElement('div');
+    rowEl.className = `match-row${isHighlighted ? ' highlighted' : ''}`;
+
+    const catTagClass = meta.category === 'enamel' ? 'enamel'
+      : meta.category === 'acrylic-alcohol' ? 'alcohol' : 'water';
+
+    rowEl.innerHTML = `
+      <div class="match-brand">
+        <strong>${meta.label}</strong>
+        <small>${meta.categoryLabel}</small>
+      </div>
+      <div class="match-code-wrap">
+        <span class="cat-tag ${catTagClass}">${meta.category === 'enamel' ? 'Smalto' : meta.category === 'acrylic-alcohol' ? 'Acr. Alcol' : 'Acr. Acqua'}</span>
+        <span class="match-code">${escapeHtml(codeVal)}</span>
+        <button type="button" class="mini-dil-btn" title="Calcola diluizione per ${meta.label}">💧</button>
+      </div>
+    `;
+
+    rowEl.querySelector('.mini-dil-btn').addEventListener('click', () => {
+      window.App.openDilutionFor(meta.dilType, `${meta.label} ${codeVal}`);
+    });
+
+    return rowEl;
+  }
+
+  function buildResultCard(row, searchedBrand) {
+    const card = document.createElement('article');
+    card.className = 'result-card';
+
+    // Determine visible brands based on active category filter
+    const acrylicMatches = ACRYLIC_BRANDS
+      .filter(k => row[k])
+      .filter(k => {
+        if (activeCatFilter === 'all' || activeCatFilter === 'acrylic') return true;
+        return window.BRAND_META[k].category === activeCatFilter;
+      });
+
+    const enamelMatches = ENAMEL_BRANDS
+      .filter(k => row[k])
+      .filter(() => activeCatFilter === 'all' || activeCatFilter === 'enamel');
+
+    card.innerHTML = `
+      <div class="result-header">
+        <div class="result-title-wrap">
+          <div class="color-swatch-lg" style="background:${row.hex};" title="${row.hex}"></div>
+          <div>
+            <h3>${escapeHtml(row.name)}</h3>
+            <div class="result-meta">
+              <span>AK Ref: <code>${escapeHtml(row.ak)}</code></span>
+              ${row.standard ? `<span>Standard: <code>${escapeHtml(row.standard)}</code></span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="result-actions">
+          <button type="button" class="btn btn-secondary btn-sm btn-save-to-notes">📝 Salva negli Appunti</button>
+        </div>
+      </div>
+      <div class="result-body">
+        <div class="category-column" data-col="acrylic">
+          <h4>Acrilici <span class="cat-tag alcohol">${acrylicMatches.length} marche</span></h4>
+          <div class="match-list"></div>
+        </div>
+        <div class="category-column" data-col="enamel">
+          <h4>Smalti (Enamels) <span class="cat-tag enamel">${enamelMatches.length} marche</span></h4>
+          <div class="match-list"></div>
+        </div>
+      </div>
+    `;
+
+    const acrList = card.querySelector('[data-col="acrylic"] .match-list');
+    const enmList = card.querySelector('[data-col="enamel"] .match-list');
+
+    if (acrylicMatches.length === 0) {
+      acrList.innerHTML = `<p class="empty-msg">Nessuna corrispondenza acrilica per questo filtro.</p>`;
+    } else {
+      acrylicMatches.forEach(k => acrList.appendChild(buildMatchRow(k, row[k], searchedBrand)));
+    }
+
+    if (enamelMatches.length === 0) {
+      enmList.innerHTML = `<p class="empty-msg">Nessuna corrispondenza smalto (enamel) nello schema per questo colore.</p>`;
+    } else {
+      enamelMatches.forEach(k => enmList.appendChild(buildMatchRow(k, row[k], searchedBrand)));
+    }
+
+    card.querySelector('.btn-save-to-notes').addEventListener('click', () => {
+      const lines = [
+        `Colore: ${row.name} (${row.ak})`,
+        row.standard ? `Standard BS/FS/RAL: ${row.standard}` : '',
+        '--- ACRILICI ---',
+        row.ak ? `AK Real Colors: ${row.ak}` : '',
+        row.tamiya ? `Tamiya: ${row.tamiya}` : '',
+        row.mrHobby ? `Mr. Hobby (GSI): ${row.mrHobby}` : '',
+        row.vallejo ? `Vallejo: ${row.vallejo}` : '',
+        row.hataka ? `Hataka: ${row.hataka}` : '',
+        row.lifecolor ? `Lifecolor: ${row.lifecolor}` : '',
+        row.modelMasterAcryl ? `Model Master Acryl: ${row.modelMasterAcryl}` : '',
+        '--- SMALTI (ENAMELS) ---',
+        row.humbrol ? `Humbrol: ${row.humbrol}` : '',
+        row.modelMasterEnamel ? `Model Master Enamel: ${row.modelMasterEnamel}` : ''
+      ].filter(Boolean).join('\n');
+
+      window.NotesApp.sendSnippetToNotes(row.name, lines, row.hex);
+    });
+
+    return card;
+  }
+
+  function renderFullTable(filterText) {
+    const q = norm(filterText);
+    const rows = window.COLOR_DB.filter(r => {
+      if (!q) return true;
+      return Object.values(r).some(v => norm(v).includes(q));
+    });
+
+    fullTableBody.innerHTML = rows.map(r => `
+      <tr data-ak="${escapeHtml(r.ak)}">
+        <td><span class="swatch-dot" style="background:${r.hex};"></span></td>
+        <td><code>${escapeHtml(r.ak)}</code></td>
+        <td><strong>${escapeHtml(r.name)}</strong></td>
+        <td>${escapeHtml(r.standard || '—')}</td>
+        <td>${escapeHtml(r.mrHobby || '—')}</td>
+        <td>${escapeHtml(r.tamiya || '—')}</td>
+        <td>${escapeHtml(r.vallejo || '—')}</td>
+        <td>${escapeHtml(r.hataka || '—')}</td>
+        <td>${escapeHtml(r.lifecolor || '—')}</td>
+        <td><strong>${escapeHtml(r.humbrol || '—')}</strong></td>
+        <td>${escapeHtml(r.modelMaster || '—')}</td>
+      </tr>
+    `).join('');
+
+    fullTableBody.querySelectorAll('tr').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const akCode = tr.dataset.ak;
+        brandSelect.value = 'ak';
+        updateBrandHelpers();
+        codeInput.value = akCode;
+        btnClear.hidden = false;
+        runSearch();
+        fullTableCard.hidden = true;
+        resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  return { init };
+})();

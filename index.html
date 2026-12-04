@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modellismo &amp; Colors Converter by Luca</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- PDF.js for reading uploaded PDFs with selectable text -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+</head>
+<body>
+  <!-- ==================== LOCK SCREEN ==================== -->
+  <div id="lock-screen" class="lock-screen" aria-modal="true" role="dialog">
+    <div class="lock-card">
+      <div class="lock-logo">
+        <span class="logo-icon">🎨</span>
+        <div>
+          <h1>Modellismo &amp; Colors Converter</h1>
+          <p class="lock-subtitle">by Luca &bull; Laboratorio Colori Modellismo</p>
+        </div>
+      </div>
+      <p class="lock-desc">Inserisci la password per accedere al convertitore colori, al calcolatore diluizioni, agli appunti e al lettore documenti.</p>
+      <form id="lock-form" class="lock-form" autocomplete="off">
+        <label for="lock-password" class="sr-only">Password</label>
+        <div class="password-input-wrap">
+          <input type="password" id="lock-password" placeholder="Inserisci password..." required autofocus />
+          <button type="button" id="toggle-pw-visibility" class="icon-btn" title="Mostra/Nascondi password" aria-label="Mostra password">👁️</button>
+        </div>
+        <label class="remember-row">
+          <input type="checkbox" id="lock-remember" checked />
+          <span>Ricorda accesso su questo browser</span>
+        </label>
+        <button type="submit" class="btn btn-primary btn-full">Sblocca Applicazione</button>
+        <p id="lock-error" class="lock-error" role="alert" hidden>Password non corretta. Riprova.</p>
+      </form>
+      <p class="lock-footer">Protetto con verifica SHA-256 locale &bull; Pronto per GitHub Pages</p>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP ==================== -->
+  <div id="app-shell" class="app-shell" hidden>
+    <!-- Header & Navigation -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-badge">🎨</span>
+        <div>
+          <span class="brand-title">Modellismo &amp; Colors Converter by Luca</span>
+          <span class="brand-sub">Tabella AK Real Colors &bull; 251 Colori</span>
+        </div>
+      </div>
+
+      <nav class="main-nav" role="tablist" aria-label="Sezioni principali">
+        <button class="nav-tab active" data-tab="converter" role="tab" aria-selected="true">
+          <span class="tab-ico">🔄</span> Convertitore
+        </button>
+        <button class="nav-tab" data-tab="dilution" role="tab" aria-selected="false">
+          <span class="tab-ico">💧</span> Diluizione
+        </button>
+        <button class="nav-tab" data-tab="notes" role="tab" aria-selected="false">
+          <span class="tab-ico">📝</span> Appunti &amp; Miscele
+          <span id="notes-count-badge" class="badge-pill">0</span>
+        </button>
+        <button class="nav-tab" data-tab="reader" role="tab" aria-selected="false">
+          <span class="tab-ico">📄</span> Documenti &amp; PDF
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btn-lock-app" class="btn btn-ghost btn-sm" title="Blocca app con password">🔒 Blocca</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== TAB 1: COLOR CONVERTER ==================== -->
+      <section id="tab-converter" class="tab-panel active" role="tabpanel">
+        <div class="section-header">
+          <div>
+            <h2>Convertitore Colori Modellismo</h2>
+            <p class="muted">Scegli l'azienda di partenza e inserisci il codice colore (es. Humbrol 33, Tamiya XF-60, Vallejo 71.057, AK RC001) per ottenere tutte le corrispondenze divise tra <strong>Acrilici</strong> e <strong>Smalti (Enamels)</strong>.</p>
+          </div>
+          <div class="stats-pills" id="db-stats"></div>
+        </div>
+
+        <!-- Search Controls Card -->
+        <div class="card search-card">
+          <div class="search-grid">
+            <div class="form-group">
+              <label for="brand-select">1. Azienda / Standard di partenza</label>
+              <select id="brand-select">
+                <optgroup label="Smalti (Enamels)">
+                  <option value="humbrol">Humbrol (Smalto / Enamel)</option>
+                  <option value="modelMasterEnamel">Model Master Enamel (15xx–27xx)</option>
+                </optgroup>
+                <optgroup label="Acrilici non ad acqua (Alcol / Lacca)">
+                  <option value="ak">AK Real Colors (RC — Acrilico Lacca)</option>
+                  <option value="tamiya">Tamiya (X / XF — Acrilico Alcolico)</option>
+                  <option value="mrHobby">Mr. Hobby GSI (C / H — Lacca / Alcolico)</option>
+                </optgroup>
+                <optgroup label="Acrilici ad acqua (Vinilici / Base Acqua)">
+                  <option value="vallejo">Vallejo (Model Air / Color — Base Acqua)</option>
+                  <option value="lifecolor">Lifecolor (UA / LC — Base Acqua)</option>
+                  <option value="hataka">Hataka (HTK — Acrilico / Lacca)</option>
+                  <option value="modelMasterAcryl">Model Master Acryl (46xx–48xx — Base Acqua)</option>
+                </optgroup>
+                <optgroup label="Standard &amp; Ricerca Libera">
+                  <option value="standard">BS / FS / RAL (Standard Militari)</option>
+                  <option value="name">Nome Colore (es. Olive Drab, RLM 02, RAF)</option>
+                  <option value="all">Tutte le aziende (Ricerca universale)</option>
+                </optgroup>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="code-input">2. Numero / Codice Colore</label>
+              <div class="input-with-clear">
+                <input type="text" id="code-input" list="brand-codes-list" placeholder="Es. 33, 67, 160, XF-1, RC001..." autocomplete="off" />
+                <datalist id="brand-codes-list"></datalist>
+                <button type="button" id="btn-clear-search" class="clear-btn" title="Pulisci ricerca" hidden>&times;</button>
+              </div>
+              <small id="brand-hint" class="field-hint"></small>
+            </div>
+
+            <div class="form-group search-btn-wrap">
+              <button type="button" id="btn-search-color" class="btn btn-primary">🔍 Cerca Corrispondenze</button>
+              <button type="button" id="btn-browse-all" class="btn btn-secondary">📋 Mostra Tabella</button>
+            </div>
+          </div>
+
+          <!-- Category filter chips -->
+          <div class="filter-bar">
+            <span class="filter-label">Filtra risultati per categoria:</span>
+            <div class="chip-group" id="category-filter">
+              <button class="chip active" data-cat="all">Tutti</button>
+              <button class="chip" data-cat="acrylic">Acrilici (Tutti)</button>
+              <button class="chip" data-cat="acrylic-alcohol">Acrilici non ad acqua</button>
+              <button class="chip" data-cat="acrylic-water">Acrilici ad acqua</button>
+              <button class="chip" data-cat="enamel">Smalti (Enamels)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick available codes for selected brand -->
+        <div id="quick-codes-bar" class="quick-codes-bar">
+          <span class="quick-label">Codici rapidi disponibili:</span>
+          <div id="quick-codes-list" class="quick-codes-list"></div>
+        </div>
+
+        <!-- Conversion Results -->
+        <div id="converter-results" class="results-container"></div>
+
+        <!-- Full Reference Table (toggleable) -->
+        <div id="full-table-card" class="card table-card" hidden>
+          <div class="card-header-row">
+            <h3>Tabella Completa di Conversione (PDF AK Real Colors)</h3>
+            <div class="table-controls">
+              <input type="text" id="table-filter-input" placeholder="Filtra tabella..." />
+              <button type="button" id="btn-close-table" class="btn btn-ghost btn-sm">Chiudi Tabella</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="conversion-table">
+              <thead>
+                <tr>
+                  <th>Colore</th>
+                  <th>AK Real Colors<br><small>Acrilico Lacca</small></th>
+                  <th>Nome</th>
+                  <th>BS / FS / RAL</th>
+                  <th>Mr. Hobby<br><small>Acrilico Alcol/Lacca</small></th>
+                  <th>Tamiya<br><small>Acrilico Alcol</small></th>
+                  <th>Vallejo<br><small>Acrilico Acqua</small></th>
+                  <th>Hataka<br><small>Acrilico</small></th>
+                  <th>Lifecolor<br><small>Acrilico Acqua</small></th>
+                  <th>Humbrol<br><small>Smalto Enamel</small></th>
+                  <th>Model Master<br><small>Enamel / Acryl</small></th>
+                </tr>
+              </thead>
+              <tbody id="full-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: DILUTION CALCULATOR ==================== -->
+      <section id="tab-dilution" class="tab-panel" role="tabpanel">
+        <div class="section-header">
+          <div>
+            <h2>Calcolatore di Diluizione Colori</h2>
+            <p class="muted">Calcola con precisione le dosi di diluente al <strong>10%, 20%, 30%, 40%</strong> con <strong>Contagocce</strong>, <strong>Siringa da Insulina (1 ml / 100 UI)</strong> o <strong>Siringa da 2,5 ml</strong>.</p>
+          </div>
+        </div>
+
+        <div class="dilution-layout">
+          <!-- Left: Controls -->
+          <div class="card dilution-controls">
+            <!-- Step 1: Paint Category -->
+            <div class="calc-block">
+              <label class="block-title">1. Tipo di Colore</label>
+              <div class="paint-type-grid" id="dil-paint-type">
+                <button type="button" class="type-card active" data-type="enamel">
+                  <span class="type-badge enamel">Smalto</span>
+                  <strong>Enamels (Smalti)</strong>
+                  <small>Humbrol, Model Master Enamel</small>
+                  <span class="thinner-tag">Diluente: White Spirit</span>
+                </button>
+                <button type="button" class="type-card" data-type="acrylic-alcohol">
+                  <span class="type-badge alcohol">Acrilico Non Acqua</span>
+                  <strong>Acrilici non ad acqua</strong>
+                  <small>Tamiya X/XF, Mr. Hobby, AK RC</small>
+                  <span class="thinner-tag">Diluente: Alcool Isopropilico</span>
+                </button>
+                <button type="button" class="type-card" data-type="acrylic-water">
+                  <span class="type-badge water">Acrilico Acqua</span>
+                  <strong>Acrilici ad acqua</strong>
+                  <small>Vallejo, Lifecolor, Model Master Acryl</small>
+                  <span class="thinner-tag warn">NO Alcool Isopropilico / NO White Spirit</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 2: Pure Paint Volume -->
+            <div class="calc-block">
+              <label class="block-title">2. Volume di Colore Puro da diluire</label>
+              <div class="preset-row" id="dil-volume-presets">
+                <button type="button" class="preset-btn active" data-vol="10">10 ml</button>
+                <button type="button" class="preset-btn" data-vol="5">5 ml</button>
+                <button type="button" class="preset-btn" data-vol="3">3 ml</button>
+                <button type="button" class="preset-btn" data-vol="2.5">2,5 ml</button>
+              </div>
+              <div class="custom-input-row">
+                <label for="dil-custom-vol">Oppure inserisci volume personalizzato (ml):</label>
+                <input type="number" id="dil-custom-vol" min="0.1" max="500" step="0.1" value="10" />
+              </div>
+            </div>
+
+            <!-- Step 3: Dilution Percentage -->
+            <div class="calc-block">
+              <label class="block-title">3. Percentuale di Diluizione</label>
+              <div class="preset-row" id="dil-percent-presets">
+                <button type="button" class="preset-btn" data-pct="10">10%</button>
+                <button type="button" class="preset-btn active" data-pct="20">20%</button>
+                <button type="button" class="preset-btn" data-pct="30">30%</button>
+                <button type="button" class="preset-btn" data-pct="40">40%</button>
+              </div>
+              <div class="custom-input-row">
+                <label for="dil-custom-pct">Percentuale personalizzata (%):</label>
+                <input type="number" id="dil-custom-pct" min="1" max="200" step="1" value="20" />
+              </div>
+            </div>
+
+            <!-- Step 4: Dosing Tool -->
+            <div class="calc-block">
+              <label class="block-title">4. Strumento di Dosaggio</label>
+              <div class="tool-grid" id="dil-tool-selector">
+                <button type="button" class="tool-btn active" data-tool="dropper">
+                  <span class="tool-ico">💧</span>
+                  <strong>Contagocce</strong>
+                  <small>Gocce (~20 gtt/ml)</small>
+                </button>
+                <button type="button" class="tool-btn" data-tool="insulin">
+                  <span class="tool-ico">💉</span>
+                  <strong>Siringa Insulina</strong>
+                  <small>1 ml = 100 UI</small>
+                </button>
+                <button type="button" class="tool-btn" data-tool="syringe25">
+                  <span class="tool-ico">🧪</span>
+                  <strong>Siringa 2,5 ml</strong>
+                  <small>Scala in ml</small>
+                </button>
+              </div>
+              <div id="dropper-calibration" class="custom-input-row">
+                <label for="drops-per-ml">Calibrazione contagocce (gocce per 1 ml):</label>
+                <input type="number" id="drops-per-ml" min="10" max="40" step="1" value="20" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Result & Visual Gauge -->
+          <div class="dilution-output-col">
+            <div id="dil-result-card" class="card dil-result-card"></div>
+
+            <!-- Summary comparison table for 10%, 20%, 30%, 40% -->
+            <div class="card">
+              <div class="card-header-row">
+                <h3>Tabella Rapida (10% &bull; 20% &bull; 30% &bull; 40%)</h3>
+                <button type="button" id="btn-save-dil-note" class="btn btn-secondary btn-sm">📝 Copia negli Appunti</button>
+              </div>
+              <div class="table-scroll">
+                <table class="summary-table">
+                  <thead>
+                    <tr>
+                      <th>Diluizione</th>
+                      <th>Diluente (ml)</th>
+                      <th>Contagocce (gtt)</th>
+                      <th>Siringa Insulina</th>
+                      <th>Siringa 2,5 ml</th>
+                      <th>Totale Miscela</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dil-summary-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: NOTES & CUSTOM MIXES ==================== -->
+      <section id="tab-notes" class="tab-panel" role="tabpanel">
+        <div class="section-header">
+          <div>
+            <h2>Appunti &amp; Miscele Personalizzate</h2>
+            <p class="muted">Annota le tue ricette di miscele colore, dosi, rapporti e appunti copiati dai documenti di consultazione.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="btn-export-all-txt" class="btn btn-secondary btn-sm">⬇️ Esporta Tutte (.TXT)</button>
+            <button type="button" id="btn-export-all-json" class="btn btn-secondary btn-sm">⬇️ Backup (.JSON)</button>
+            <label class="btn btn-ghost btn-sm file-btn">
+              ⬆️ Importa (.JSON)
+              <input type="file" id="import-notes-input" accept=".json" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="notes-layout">
+          <!-- Saved Notes Sidebar -->
+          <aside class="card notes-sidebar">
+            <div class="sidebar-top">
+              <input type="text" id="notes-search" placeholder="🔍 Cerca tra le miscele..." />
+              <button type="button" id="btn-new-note" class="btn btn-primary btn-sm">+ Nuova</button>
+            </div>
+            <div id="notes-list" class="notes-list"></div>
+          </aside>
+
+          <!-- Note Editor -->
+          <div class="card notes-editor">
+            <div class="editor-header-grid">
+              <div class="form-group">
+                <label for="note-title">Nome del Colore / Miscela</label>
+                <input type="text" id="note-title" placeholder="Es. Verde Oliva Usurato P-51 (60% XF-62 + 40% XF-57)" />
+              </div>
+              <div class="form-group">
+                <label for="note-category">Categoria</label>
+                <select id="note-category">
+                  <option value="Acrilico non ad acqua">Acrilico non ad acqua</option>
+                  <option value="Acrilico ad acqua">Acrilico ad acqua</option>
+                  <option value="Smalto (Enamel)">Smalto (Enamel)</option>
+                  <option value="Miscela Mista / Nota">Nota / Consultazione</option>
+                </select>
+              </div>
+              <div class="form-group swatch-picker-group">
+                <label for="note-color">Tinta</label>
+                <input type="color" id="note-color" value="#4a5d3f" />
+              </div>
+            </div>
+
+            <!-- Action Toolbar -->
+            <div class="editor-toolbar">
+              <button type="button" id="btn-note-save" class="btn btn-primary btn-sm">💾 Salva</button>
+              <button type="button" id="btn-note-copy" class="btn btn-secondary btn-sm">📋 Copia</button>
+              <button type="button" id="btn-note-paste" class="btn btn-secondary btn-sm">📥 Incolla</button>
+              <button type="button" id="btn-note-export" class="btn btn-secondary btn-sm">⬇️ Esporta Nota</button>
+              <button type="button" id="btn-note-clear" class="btn btn-ghost btn-sm">🧹 Svuota Campi</button>
+              <button type="button" id="btn-note-delete" class="btn btn-danger btn-sm" disabled>🗑️ Cancella</button>
+            </div>
+
+            <div class="form-group flex-grow">
+              <label for="note-body">Ricetta Miscela / Appunti</label>
+              <textarea id="note-body" rows="14" placeholder="Scrivi qui la formula della miscela (es. 5 ml Humbrol 155 + 1 ml White Spirit 20%), note sull'aerografo, pressione bar, oppure incolla testi copiati dai PDF..."></textarea>
+            </div>
+
+            <div class="editor-footer">
+              <span id="note-status" class="muted">Pronto per una nuova miscela</span>
+              <span id="note-char-count" class="muted">0 caratteri</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: DOCUMENT & PDF READER ==================== -->
+      <section id="tab-reader" class="tab-panel" role="tabpanel">
+        <div class="section-header">
+          <div>
+            <h2>Consultazione PDF &amp; Documenti di Testo</h2>
+            <p class="muted">Carica qualsiasi file <strong>PDF, TXT, MD, CSV, HTML, JSON</strong> per leggerlo, selezionare parti di testo e copiarle o inviarle direttamente negli <strong>Appunti e Miscele</strong>.</p>
+          </div>
+        </div>
+
+        <!-- Upload Dropzone -->
+        <div id="doc-dropzone" class="card dropzone">
+          <div class="dropzone-inner">
+            <span class="drop-ico">📂</span>
+            <div>
+              <strong>Trascina qui un PDF o un file di testo</strong>
+              <p class="muted">Supporta .pdf, .txt, .md, .csv, .json, .html, .log, .xml — elaborazione 100% locale nel browser</p>
+            </div>
+            <label class="btn btn-primary file-btn">
+              Scegli File
+              <input type="file" id="doc-file-input" accept=".pdf,.txt,.md,.csv,.json,.html,.htm,.xml,.log,text/*" multiple hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="reader-layout">
+          <!-- Loaded Documents List -->
+          <aside class="card reader-sidebar">
+            <h3>Documenti Caricati</h3>
+            <div id="doc-list" class="doc-list">
+              <p class="empty-msg">Nessun documento caricato. Carica un PDF o un foglio di testo qui sopra.</p>
+            </div>
+          </aside>
+
+          <!-- Document Viewer -->
+          <div class="card reader-viewer">
+            <div class="reader-toolbar">
+              <div class="reader-toolbar-left">
+                <span id="doc-active-title" class="doc-title-label">Nessun documento aperto</span>
+                <div id="pdf-controls" class="pdf-controls" hidden>
+                  <button type="button" id="pdf-prev" class="btn btn-ghost btn-sm">◀</button>
+                  <span id="pdf-page-info" class="page-info">1 / 1</span>
+                  <button type="button" id="pdf-next" class="btn btn-ghost btn-sm">▶</button>
+                  <button type="button" id="pdf-zoom-out" class="btn btn-ghost btn-sm" title="Riduci zoom">−</button>
+                  <button type="button" id="pdf-zoom-in" class="btn btn-ghost btn-sm" title="Aumenta zoom">+</button>
+                  <button type="button" id="pdf-mode-toggle" class="btn btn-secondary btn-sm">📝 Testo Selezionabile</button>
+                </div>
+              </div>
+              <div class="reader-toolbar-right">
+                <button type="button" id="btn-copy-selection" class="btn btn-secondary btn-sm">📋 Copia Selezione</button>
+                <button type="button" id="btn-send-to-notes" class="btn btn-primary btn-sm">📝 Invia Selezione ad Appunti</button>
+              </div>
+            </div>
+
+            <div id="reader-stage" class="reader-stage">
+              <div class="reader-placeholder">
+                <span>📖</span>
+                <p>Seleziona o carica un PDF o un documento di testo per iniziare la lettura.</p>
+                <p class="muted">Potrai evidenziare qualsiasi passaggio con il mouse e cliccare <strong>"Invia Selezione ad Appunti"</strong> oppure usare <code>Ctrl+C</code> / <code>Ctrl+V</code>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="data/colors.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/converter.js"></script>
+  <script src="js/dilution.js"></script>
+  <script src="js/notes.js"></script>
+  <script src="js/reader.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
