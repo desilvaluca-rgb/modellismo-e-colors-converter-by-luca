@@ -479,13 +479,316 @@ const REVELL_EXTRA_CATALOG = [
   ['REV-382','Revell 382 Wood Brown Silk Matt','#966639','RAL 8001','C44 / H37','XF-59','71.077','','62 / 110','1735 / 4673','UA081','382']
 ];
 
+// Curated scale-modeling mixing formulas to simulate FS, RAL, RLM, and historical colors
+// Keyed by AK code (e.g. 'RC265') or standard/RLM code
+const MIX_FORMULAS = {
+  // === RLM LUFTWAFFE ===
+  RC265: [
+    'Tamiya: XF-22 (1 parte) + XF-49 (1 parte) — oppure XF-22 (50%) + XF-2 (25%) + XF-49 (25%)',
+    'Revell Enamel: 45 Light Olive (70%) + 362 Greyish Green (30%)',
+    'Humbrol: 31 (60%) + 90 (40%) (alternativa al diretto 240)'
+  ],
+  RC266: [
+    'Tamiya: XF-22 (60%) + XF-49 (30%) + XF-2 (10%)',
+    'Revell Enamel: 45 (75%) + 42 (25%)'
+  ],
+  RC267: [
+    'Tamiya: XF-3 Flat Yellow (80%) + XF-6 (20%) oppure X-8 (85%) + X-6 (15%)',
+    'Revell Enamel: 15 Matt Yellow (90%) + 30 Orange (10%)'
+  ],
+  RC268: [
+    'Tamiya: XF-64 Red Brown (60%) + XF-1 Flat Black (20%) + XF-52 Flat Earth (20%)',
+    'Humbrol: 29 Dark Earth (70%) + 33 Black (30%)'
+  ],
+  RC269: [
+    'Tamiya: XF-58 Olive Green (50%) + XF-5 Flat Green (30%) + XF-2 White (20%)',
+    'Humbrol: 117 US Light Green (70%) + 80 Grass Green (30%)'
+  ],
+  RC270: [
+    'Tamiya: XF-19 Sky Grey (60%) + XF-22 RLM Grey (40%)',
+    'Revell Enamel: 75 Stone Grey (70%) + 05 White (30%)'
+  ],
+  RC271: [
+    'Tamiya: XF-23 Light Blue (65%) + XF-2 Flat White (35%)',
+    'Revell Enamel: 49 Light Blue (80%) + 05 White (20%)'
+  ],
+  RC272: [
+    'Tamiya: XF-23 Light Blue (70%) + XF-2 White (20%) + XF-19 Sky Grey (10%)',
+    'Humbrol: 65 Aircraft Blue (85%) + 34 White (15%)'
+  ],
+  RC273: [
+    'Tamiya: XF-63 German Grey (75%) + XF-1 Flat Black (25%)',
+    'Revell Enamel: 78 Tank Grey (80%) + 09 Anthracite (20%)',
+    'Humbrol: 67 Tank Grey (85%) + 33 Black (15%)'
+  ],
+  RC274: [
+    'Tamiya: XF-27 Black Green (85%) + XF-1 Flat Black (15%)',
+    'Revell Enamel: 40 Black Green (puro) oppure 39 (70%) + 08 Black (30%)'
+  ],
+  RC275: [
+    'Tamiya: XF-61 Dark Green (70%) + XF-62 Olive Drab (30%)',
+    'Revell Enamel: 39 Dark Green (85%) + 46 NATO Olive (15%)'
+  ],
+  RC276: [
+    'Tamiya: XF-27 Black Green (60%) + XF-24 Dark Grey (40%)',
+    'Revell Enamel: 40 Black Green (60%) + 77 Dust Grey (40%)'
+  ],
+  RC277: [
+    'Tamiya: XF-61 Dark Green (50%) + XF-24 Dark Grey (35%) + XF-2 White (15%)',
+    'Revell Enamel: 48 Sea Green (70%) + 77 Dust Grey (30%)'
+  ],
+  RC278: [
+    'Tamiya: XF-24 Dark Grey (3 parti) + XF-27 Black Green (2 parti)',
+    'Revell Enamel: 69 Granite Grey (65%) + 40 Black Green (35%)'
+  ],
+  RC279: [
+    'Tamiya: XF-24 Dark Grey (5 parti) + XF-50 Field Blue (1 parte) + XF-2 White (1 parte)',
+    'Revell Enamel: 47 Mouse Grey (70%) + 79 Greyish Blue (30%)'
+  ],
+  RC280: [
+    'Tamiya: XF-23 Light Blue (50%) + XF-2 White (35%) + XF-8 Flat Blue (15%)',
+    'Revell Enamel: 49 Light Blue (65%) + 56 Blue (20%) + 05 White (15%)'
+  ],
+  RC281: [
+    'Tamiya: XF-23 Light Blue (60%) + XF-8 Flat Blue (15%) + XF-2 White (25%)',
+    'Revell Enamel: 49 Light Blue (75%) + 56 Blue (25%)'
+  ],
+  RC282: [
+    'Tamiya: XF-59 Desert Yellow (60%) + XF-64 Red Brown (25%) + XF-3 Yellow (15%)',
+    'Revell Enamel: 17 Africa Brown (70%) + 16 Sandy Yellow (30%)'
+  ],
+  RC283: [
+    'Tamiya: XF-59 Desert Yellow (3 parti) + XF-64 Red Brown (1 parte)',
+    'Revell Enamel: 17 Africa Brown (60%) + 85 Brown (40%)'
+  ],
+  RC284: [
+    'Tamiya: XF-58 Olive Green (65%) + XF-62 Olive Drab (35%)',
+    'Revell Enamel: 361 Olive Green (70%) + 46 NATO Olive (30%)'
+  ],
+  RC320: [
+    'Tamiya: XF-2 White (7 parti) + XF-23 Light Blue (2 parti) + XF-66 Light Grey (1 parte)',
+    'Revell Enamel: 76 Light Grey (75%) + 49 Light Blue (25%)'
+  ],
+  RC321: [
+    'Tamiya: XF-2 White (7 parti) + XF-23 Light Blue (2 parti) + XF-66 Light Grey (1 parte)',
+    'Revell Enamel: 76 Light Grey (80%) + 49 Light Blue (20%)'
+  ],
+  RC322: [
+    'Tamiya: XF-21 Sky (50%) + XF-2 White (30%) + XF-19 Sky Grey (20%)',
+    'Revell Enamel: 59 Sky (60%) + 76 Light Grey (40%)'
+  ],
+  RC323: [
+    'Tamiya: XF-51 Khaki Drab (2 parti) + XF-64 Red Brown (1 parte)',
+    'Revell Enamel: 46 NATO Olive (50%) + 84 Leather Brown (50%)'
+  ],
+  RC324: [
+    'Tamiya: XF-62 Olive Drab (60%) + XF-51 Khaki Drab (40%)',
+    'Revell Enamel: 46 NATO Olive (70%) + 39 Dark Green (30%)'
+  ],
+  RC326: [
+    'Tamiya: XF-5 Flat Green (50%) + XF-2 White (25%) + XF-3 Yellow (25%) — oppure XF-5 (1) + XF-65 (1)',
+    'Revell Enamel: 360 Fern Green (70%) + 45 Light Olive (30%)'
+  ],
+  RC327: [
+    'Tamiya: XF-61 Dark Green (75%) + XF-27 Black Green (25%)',
+    'Revell Enamel: 39 Dark Green (60%) + 40 Black Green (40%)'
+  ],
+  RC339: [
+    'Tamiya: XF-24 Dark Grey (70%) + XF-63 German Grey (30%)',
+    'Revell Enamel: 78 Tank Grey (85%) + 09 Anthracite (15%)'
+  ],
+
+  // === RAL WEHRMACHT / BUNDESWEHR / MODERN ===
+  RC047: [
+    'Tamiya: XF-58 Olive Green (60%) + XF-60 Dark Yellow (25%) + XF-2 White (15%)',
+    'Humbrol: 86 Light Olive (70%) + 155 Olive Drab (30%)'
+  ],
+  RC053: [
+    'Tamiya: XF-49 Khaki (60%) + XF-60 Dark Yellow (40%)',
+    'Revell Enamel: 86 Khaki (70%) + 16 Sandy Yellow (30%)'
+  ],
+  RC055: [
+    'Tamiya: XF-63 German Grey (70%) + XF-50 Field Blue (30%)',
+    'Revell Enamel: 78 Tank Grey (75%) + 56 Blue (25%)'
+  ],
+  RC057: [
+    'Tamiya: XF-63 German Grey (85%) + XF-2 White (15%) (effetto scala)',
+    'Revell Enamel: 78 Tank Grey (70%) + 09 Anthracite (30%)'
+  ],
+  RC060: [
+    'Tamiya: XF-60 Dark Yellow (75%) + XF-2 White (25%) (oppure XF-60 + XF-57 Buff 70/30)',
+    'Humbrol: 93 Desert Yellow (60%) + 83 Ochre (40%)',
+    'Revell Enamel: 16 Sandy Yellow (80%) + 89 Beige (20%)'
+  ],
+  RC063: [
+    'Tamiya: XF-59 Desert Yellow (50%) + XF-60 Dark Yellow (30%) + XF-52 Flat Earth (20%)',
+    'Revell Enamel: 88 Ochre Brown (60%) + 16 Sandy Yellow (40%)'
+  ],
+  RC068: [
+    'Tamiya: XF-64 Red Brown (70%) + XF-9 Hull Red (30%)',
+    'Revell Enamel: 37 Reddish Brown (80%) + 84 Leather Brown (20%)'
+  ],
+  RC080: [
+    'Tamiya: XF-67 NATO Green (puro) oppure XF-58 (60%) + XF-65 (40%)',
+    'Humbrol: 117 (60%) + 116 (40%)'
+  ],
+  RC081: [
+    'Tamiya: XF-68 NATO Brown (puro) oppure XF-64 (70%) + XF-10 (30%)',
+    'Humbrol: 186 Brown (75%) + 29 Dark Earth (25%)'
+  ],
+  RC082: [
+    'Tamiya: XF-69 NATO Black (puro) oppure XF-1 Black (80%) + XF-63 (20%)',
+    'Humbrol: 33 Black (80%) + 67 Tank Grey (20%)'
+  ],
+
+  // === FEDERAL STANDARD (FS 595) ===
+  RC026: [
+    'Tamiya: XF-62 Olive Drab (75%) + XF-49 Khaki (25%)',
+    'Revell Enamel: 46 NATO Olive (80%) + 66 Olive Grey (20%)'
+  ],
+  RC027: [
+    'Tamiya: XF-61 Dark Green (60%) + XF-65 Field Grey (40%)',
+    'Revell Enamel: 363 Dark Green (80%) + 68 Dark Green (20%)'
+  ],
+  RC028: [
+    'Tamiya: XF-5 Flat Green (50%) + XF-4 Yellow Green (35%) + XF-2 White (15%)',
+    'Revell Enamel: 45 Light Olive (60%) + 360 Fern Green (40%)',
+    'Humbrol: 158 Interior Green (puro) oppure 151 (80%) + 81 (20%)'
+  ],
+  RC220: [
+    'Tamiya: XF-19 Sky Grey (60%) + XF-2 White (40%)',
+    'Revell Enamel: 371 Light Grey (70%) + 76 Light Grey (30%)'
+  ],
+  RC225: [
+    'Tamiya: XF-52 Flat Earth (65%) + XF-59 Desert Yellow (35%)',
+    'Revell Enamel: 87 Earth Brown (65%) + 17 Africa Brown (35%)'
+  ],
+  RC226: [
+    'Tamiya: XF-59 Desert Yellow (50%) + XF-57 Buff (50%)',
+    'Revell Enamel: 89 Beige (70%) + 16 Sandy Yellow (30%)'
+  ],
+  RC230: [
+    'Tamiya: XF-26 Deep Green (70%) + XF-61 Dark Green (30%)',
+    'Revell Enamel: 48 Sea Green (65%) + 68 Dark Green (35%)'
+  ],
+  RC235: [
+    'Tamiya: XF-18 Medium Blue (60%) + XF-2 White (25%) + XF-66 Light Grey (15%)',
+    'Revell Enamel: 56 Blue (60%) + 79 Greyish Blue (40%)'
+  ],
+  RC237: [
+    'Tamiya: XF-66 Light Grey (65%) + XF-18 Medium Blue (20%) + XF-2 White (15%)',
+    'Revell Enamel: 79 Greyish Blue (70%) + 43 Medium Grey (30%)'
+  ],
+  RC243: [
+    'Tamiya: XF-24 Dark Grey (70%) + XF-63 German Grey (30%)',
+    'Revell Enamel: 78 Tank Grey (85%) + 77 Dust Grey (15%)'
+  ],
+  RC244: [
+    'Tamiya: XF-24 Dark Grey (60%) + XF-53 Neutral Grey (40%)',
+    'Revell Enamel: 77 Dust Grey (70%) + 79 Greyish Blue (30%)'
+  ],
+  RC247: [
+    'Tamiya: XF-54 Dark Sea Grey (75%) + XF-2 White (25%)',
+    'Revell Enamel: 57 Grey (70%) + 43 Medium Grey (30%)'
+  ],
+  RC249: [
+    'Tamiya: XF-53 Neutral Grey (70%) + XF-2 White (30%)',
+    'Revell Enamel: 43 Medium Grey (puro) oppure 57 (60%) + 76 (40%)'
+  ],
+  RC251: [
+    'Tamiya: XF-66 Light Grey (55%) + XF-2 White (35%) + XF-18 Medium Blue (10%)',
+    'Revell Enamel: 43 Medium Grey (50%) + 76 Light Grey (50%)'
+  ],
+  RC252: [
+    'Tamiya: XF-19 Sky Grey (55%) + XF-2 White (40%) + XF-23 Light Blue (5%)',
+    'Revell Enamel: 76 Light Grey (75%) + 371 Light Grey (25%)'
+  ],
+  RC254: [
+    'Tamiya: XF-2 White (80%) + XF-19 Sky Grey (15%) + XF-57 Buff (5%)',
+    'Revell Enamel: 371 Light Grey (60%) + 05 White (40%)'
+  ],
+  RC257: [
+    'Tamiya: XF-17 Sea Blue (80%) + XF-8 Flat Blue (20%)',
+    'Revell Enamel: 54 Night Blue (60%) + 56 Blue (40%)'
+  ],
+  RC259: [
+    'Tamiya: XF-62 Olive Drab (80%) + XF-58 Olive Green (20%)',
+    'Revell Enamel: 46 NATO Olive (85%) + 68 Dark Green (15%)'
+  ],
+  RC263: [
+    'Tamiya: XF-4 Yellow Green (70%) + XF-3 Flat Yellow (30%)',
+    'Revell Enamel: 15 Yellow (70%) + 45 Light Olive (30%)',
+    'Humbrol: 81 Pale Yellow (75%) + 151 Interior Green (25%)'
+  ],
+  RC286: [
+    'Tamiya: XF-81 RAF Dark Green 2 (puro) oppure XF-61 (70%) + XF-58 (30%)',
+    'Revell Enamel: 68 Dark Green (puro)'
+  ],
+  RC287: [
+    'Tamiya: XF-52 Flat Earth (60%) + XF-64 Red Brown (25%) + XF-59 (15%)',
+    'Revell Enamel: 82 Dark Earth (puro)'
+  ],
+  RC288: [
+    'Tamiya: XF-82 RAF Ocean Grey 2 (puro) oppure XF-54 (60%) + XF-18 (20%) + XF-2 (20%)',
+    'Revell Enamel: 47 Mouse Grey (70%) + 79 Greyish Blue (30%)'
+  ],
+  RC290: [
+    'Tamiya: XF-21 Sky (puro) oppure XF-21 (80%) + XF-2 White (20%)',
+    'Revell Enamel: 59 Sky (puro)'
+  ]
+};
+
+// Optional extra FS cross-references for iconic RLM / RAF colors that didn't have FS printed in the PDF
+const EXTRA_FS_BY_AK = {
+  RC265: 'FS 34226', // RLM 02
+  RC267: 'FS 33538', // RLM 04
+  RC272: 'FS 35352', // RLM 65
+  RC273: 'FS 36081', // RLM 66
+  RC274: 'FS 34052', // RLM 70
+  RC275: 'FS 34079', // RLM 71
+  RC278: 'FS 36081', // RLM 74
+  RC279: 'FS 36122', // RLM 75
+  RC281: 'FS 35414', // RLM 78
+  RC283: 'FS 30219', // RLM 79
+  RC284: 'FS 34096', // RLM 80
+  RC286: 'FS 34079', // RAF Dark Green
+  RC287: 'FS 30118', // RAF Dark Earth
+  RC288: 'FS 36152', // RAF Ocean Grey
+  RC289: 'FS 36270', // RAF Medium Sea Grey
+  RC321: 'FS 36473', // RLM 76
+  RC323: 'FS 30118', // RLM 81
+  RC326: 'FS 34096', // RLM 82
+  RC339: 'FS 36081'  // RLM 66 (1938)
+};
+
+function extractStandardParts(name, stdStr, akCode) {
+  const s = String(stdStr || '');
+  const n = String(name || '');
+
+  const fsMatch = s.match(/FS\s*\d{5}/i);
+  const fs = fsMatch ? fsMatch[0].toUpperCase().replace(/\s+/, ' ') : (EXTRA_FS_BY_AK[akCode] || '');
+
+  const ralMatch = s.match(/RAL\s*\d{4}(?:-F9)?/i);
+  const ral = ralMatch ? ralMatch[0].toUpperCase().replace(/\s+/, ' ') : '';
+
+  const rlmMatch = n.match(/RLM\s*\d{2}/i) || s.match(/RLM\s*\d{2}/i);
+  const rlm = rlmMatch ? rlmMatch[0].toUpperCase().replace(/\s+/, ' ') : '';
+
+  const combinedStd = [s, (!fsMatch && fs) ? fs : '', rlm].filter(Boolean).join(' / ');
+  return { fs, ral, rlm, combinedStd };
+}
+
 const AK_COLORS = RAW_COLOR_DATA.map(row => {
   const mm = window.splitModelMaster(row[9]);
+  const stdParts = extractStandardParts(row[1], row[3], row[0]);
   return {
     ak: row[0],
     name: row[1],
     hex: row[2],
-    standard: row[3],
+    standard: stdParts.combinedStd || row[3],
+    fs: stdParts.fs,
+    ral: stdParts.ral,
+    rlm: stdParts.rlm,
     mrHobby: row[4],
     tamiya: row[5],
     vallejo: row[6],
@@ -495,17 +798,22 @@ const AK_COLORS = RAW_COLOR_DATA.map(row => {
     modelMaster: row[9],
     modelMasterEnamel: mm.enamel,
     modelMasterAcryl: mm.acryl,
-    lifecolor: row[10]
+    lifecolor: row[10],
+    mixes: MIX_FORMULAS[row[0]] || []
   };
 });
 
 const REVELL_EXTRA_MAPPED = REVELL_EXTRA_CATALOG.map(row => {
   const mm = window.splitModelMaster(row[9]);
+  const stdParts = extractStandardParts(row[1], row[3], '');
   return {
     ak: '',
     name: row[1],
     hex: row[2],
     standard: row[3],
+    fs: stdParts.fs,
+    ral: stdParts.ral,
+    rlm: stdParts.rlm,
     mrHobby: row[4],
     tamiya: row[5],
     vallejo: row[6],
@@ -515,7 +823,8 @@ const REVELL_EXTRA_MAPPED = REVELL_EXTRA_CATALOG.map(row => {
     modelMaster: row[9],
     modelMasterEnamel: mm.enamel,
     modelMasterAcryl: mm.acryl,
-    lifecolor: row[10]
+    lifecolor: row[10],
+    mixes: []
   };
 });
 

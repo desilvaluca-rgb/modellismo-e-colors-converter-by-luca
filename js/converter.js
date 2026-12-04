@@ -134,12 +134,18 @@ window.ConverterApp = (function () {
     const meta = window.BRAND_META[brand];
     if (meta) {
       brandHint.textContent = `${meta.categoryLabel} — ${meta.hint}`;
+    } else if (brand === 'fs') {
+      brandHint.textContent = 'Federal Standard 595 — Es. FS 34087, 36270, 35164, 34151 (puoi scrivere anche solo le 5 cifre)';
+    } else if (brand === 'ral') {
+      brandHint.textContent = 'Standard RAL — Es. RAL 7028, 7021, 6003, 8017, 9005 (puoi scrivere anche solo le 4 cifre)';
+    } else if (brand === 'rlm') {
+      brandHint.textContent = 'Standard RLM / RML Luftwaffe — Es. RLM 02, 04, 65, 66, 70, 71, 74, 75, 76, 79, 81, 82 (anche solo le 2 cifre)';
     } else if (brand === 'standard') {
-      brandHint.textContent = 'Es. RAL 7028, FS 34087, BS381C/241';
+      brandHint.textContent = 'Es. RAL 7028, FS 34087, RLM 02, BS381C/241';
     } else if (brand === 'name') {
       brandHint.textContent = 'Es. Olive Drab, RLM 02, Dunkelgelb, RAF Dark Green';
     } else {
-      brandHint.textContent = 'Cerca per qualsiasi codice o nome in tutte le marche.';
+      brandHint.textContent = 'Cerca per qualsiasi codice, standard (FS/RAL/RLM) o nome in tutte le marche.';
     }
 
     datalist.innerHTML = '';
@@ -186,21 +192,34 @@ window.ConverterApp = (function () {
     if (!q) return 0;
 
     if (brand === 'all') {
-      const fields = ['ak', 'name', 'standard', 'mrHobby', 'tamiya', 'vallejo', 'hataka', 'humbrol', 'revell', 'modelMaster', 'lifecolor'];
+      const qNorm = q.replace(/\brml\b/g, 'rlm');
+      const fields = ['ak', 'name', 'standard', 'fs', 'ral', 'rlm', 'mrHobby', 'tamiya', 'vallejo', 'hataka', 'humbrol', 'revell', 'modelMaster', 'lifecolor'];
       for (const f of fields) {
         const tokens = tokenizeCode(row[f]);
-        if (tokens.includes(q)) return 3;
+        if (tokens.includes(qNorm)) return 3;
       }
       for (const f of fields) {
-        if (norm(row[f]).includes(q)) return 1;
+        if (norm(row[f]).includes(qNorm)) return 1;
       }
       return 0;
     }
 
+    if (brand === 'fs' || brand === 'ral' || brand === 'rlm') {
+      const val = norm(row[brand]);
+      if (!val) return 0;
+      const qNorm = q.replace(/^rml\s*/i, 'rlm ').replace(/\s+/g, ' ').trim();
+      const qDigits = qNorm.replace(/^(fs|ral|rlm)\s*/i, '').trim();
+      const valDigits = val.replace(/^(fs|ral|rlm)\s*/i, '').trim();
+      if (val === qNorm || (qDigits && valDigits === qDigits)) return 3;
+      if (val.includes(qNorm) || (qDigits && valDigits.includes(qDigits))) return 2;
+      return 0;
+    }
+
     if (brand === 'name' || brand === 'standard') {
+      const qNorm = q.replace(/\brml\b/g, 'rlm');
       const v = norm(row[brand]);
-      if (v === q) return 3;
-      if (v.includes(q)) return 2;
+      if (v === qNorm) return 3;
+      if (v.includes(qNorm)) return 2;
       return 0;
     }
 
@@ -343,7 +362,12 @@ window.ConverterApp = (function () {
             <div class="result-meta">
               ${row.ak ? `<span>AK Ref: <code>${escapeHtml(row.ak)}</code></span>` : ''}
               ${!row.ak && row.revell ? `<span>Revell Enamel: <code>${escapeHtml(row.revell)}</code></span>` : ''}
-              ${row.standard ? `<span>Standard: <code>${escapeHtml(row.standard)}</code></span>` : ''}
+              <span class="std-badges">
+                ${row.fs ? `<span class="std-pill fs">${escapeHtml(row.fs)}</span>` : ''}
+                ${row.ral ? `<span class="std-pill ral">${escapeHtml(row.ral)}</span>` : ''}
+                ${row.rlm ? `<span class="std-pill rlm">${escapeHtml(row.rlm)}</span>` : ''}
+                ${(!row.fs && !row.ral && !row.rlm && row.standard) ? `<span class="std-pill">${escapeHtml(row.standard)}</span>` : ''}
+              </span>
             </div>
           </div>
         </div>
@@ -361,6 +385,17 @@ window.ConverterApp = (function () {
           <div class="match-list"></div>
         </div>
       </div>
+      ${row.mixes && row.mixes.length > 0 ? `
+        <div class="mix-box">
+          <div class="mix-box-header">
+            <strong>🧪 Miscele consigliate per simulare questo colore</strong>
+            <button type="button" class="btn btn-secondary btn-sm btn-copy-mix-notes">📝 Invia Miscela ad Appunti</button>
+          </div>
+          <ul class="mix-list">
+            ${row.mixes.map(m => `<li>${escapeHtml(m)}</li>`).join('')}
+          </ul>
+        </div>
+      ` : ''}
     `;
 
     const acrList = card.querySelector('[data-col="acrylic"] .match-list');
@@ -378,10 +413,25 @@ window.ConverterApp = (function () {
       enamelMatches.forEach(k => enmList.appendChild(buildMatchRow(k, row[k], searchedBrand)));
     }
 
+    const mixBtn = card.querySelector('.btn-copy-mix-notes');
+    if (mixBtn) {
+      mixBtn.addEventListener('click', () => {
+        const stdTag = [row.fs, row.ral, row.rlm].filter(Boolean).join(' / ');
+        const mixText = [
+          `Colore: ${row.name}${stdTag ? ` (${stdTag})` : ''}`,
+          '--- MISCELE CONSIGLIATE ---',
+          ...row.mixes.map(m => `• ${m}`)
+        ].join('\n');
+        window.NotesApp.sendSnippetToNotes(`Miscela ${row.name}`, mixText, row.hex);
+      });
+    }
+
     card.querySelector('.btn-save-to-notes').addEventListener('click', () => {
       const lines = [
-        `Colore: ${row.name} (${row.ak})`,
-        row.standard ? `Standard BS/FS/RAL: ${row.standard}` : '',
+        `Colore: ${row.name}${row.ak ? ` (${row.ak})` : ''}`,
+        row.fs ? `Federal Standard: ${row.fs}` : '',
+        row.ral ? `RAL: ${row.ral}` : '',
+        row.rlm ? `RLM: ${row.rlm}` : '',
         '--- ACRILICI ---',
         row.ak ? `AK Real Colors: ${row.ak}` : '',
         row.tamiya ? `Tamiya: ${row.tamiya}` : '',
@@ -393,7 +443,8 @@ window.ConverterApp = (function () {
         '--- SMALTI (ENAMELS) ---',
         row.humbrol ? `Humbrol: ${row.humbrol}` : '',
         row.revell ? `Revell Enamel: ${row.revell}` : '',
-        row.modelMasterEnamel ? `Model Master Enamel: ${row.modelMasterEnamel}` : ''
+        row.modelMasterEnamel ? `Model Master Enamel: ${row.modelMasterEnamel}` : '',
+        ...(row.mixes && row.mixes.length ? ['--- MISCELE CONSIGLIATE ---', ...row.mixes.map(m => `• ${m}`)] : [])
       ].filter(Boolean).join('\n');
 
       window.NotesApp.sendSnippetToNotes(row.name, lines, row.hex);
