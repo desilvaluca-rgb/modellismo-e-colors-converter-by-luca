@@ -1581,8 +1581,49 @@ textarea {
 }
 
 .reader-sidebar h3 {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sidebar-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.archive-mini-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.archive-mini-actions .btn-sm {
+  padding: 4px 7px;
+  font-size: 12px;
+}
+
+.doc-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.doc-action-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 4px;
+}
+
+.doc-action-btn:hover {
+  color: var(--text);
 }
 
 .doc-list {

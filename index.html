@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=7" />
+  <link rel="stylesheet" href="css/style.css?v=8" />
   <!-- PDF.js for reading uploaded PDFs with selectable text -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 </head>
@@ -546,9 +546,18 @@
         <div class="reader-layout">
           <!-- Loaded Documents List -->
           <aside class="card reader-sidebar">
-            <h3>Documenti Caricati</h3>
+            <div class="sidebar-header-row">
+              <h3>Archivio Documenti <span id="doc-count-badge" class="badge-pill">0</span></h3>
+              <div class="archive-mini-actions">
+                <button type="button" id="btn-export-docs" class="btn btn-ghost btn-sm" title="Esporta elenco link Drive (.JSON)">⬇️</button>
+                <label class="btn btn-ghost btn-sm file-btn" title="Importa elenco link Drive (.JSON)">
+                  ⬆️
+                  <input type="file" id="import-docs-input" accept=".json" hidden />
+                </label>
+              </div>
+            </div>
             <div id="doc-list" class="doc-list">
-              <p class="empty-msg">Nessun documento caricato. Carica un PDF o un foglio di testo qui sopra.</p>
+              <p class="empty-msg">Nessun documento in archivio. Carica un file dal PC o incolla un link Google Drive qui sopra.</p>
             </div>
           </aside>
 
@@ -591,13 +600,13 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script src="data/colors.js?v=7"></script>
-  <script src="js/auth.js?v=7"></script>
-  <script src="js/converter.js?v=7"></script>
-  <script src="js/dilution.js?v=7"></script>
-  <script src="js/airbrush.js?v=7"></script>
-  <script src="js/notes.js?v=7"></script>
-  <script src="js/reader.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="data/colors.js?v=8"></script>
+  <script src="js/auth.js?v=8"></script>
+  <script src="js/converter.js?v=8"></script>
+  <script src="js/dilution.js?v=8"></script>
+  <script src="js/airbrush.js?v=8"></script>
+  <script src="js/notes.js?v=8"></script>
+  <script src="js/reader.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>

@@ -1,17 +1,20 @@
 /**
  * ModelColor Pro — Document, PDF & Google Drive Consultation Reader
- * Allows loading:
- * - Any local PDF or text document (.pdf, .txt, .md, .csv, .json, .html, .log, .xml)
- * - Any Google Drive PDF/text file or Google Doc via link or File ID (persisted in localStorage)
- * Supports selecting/copying text and sending it directly to Notes.
+ * Persistent Archive powered by BOTH IndexedDB (for full PDFs, text files & Drive docs)
+ * AND localStorage mirror (for instant Google Drive link recovery).
  */
 
 window.ReaderApp = (function () {
   const GDRIVE_STORAGE_KEY = 'modelcolor_gdrive_docs_v1';
+  const ACTIVE_DOC_KEY = 'modelcolor_active_doc_v1';
+  const IDB_NAME = 'ModelColorArchiveDB';
+  const IDB_STORE = 'documents';
+  const IDB_VERSION = 1;
 
   const dropzone = document.getElementById('doc-dropzone');
   const fileInput = document.getElementById('doc-file-input');
   const docListEl = document.getElementById('doc-list');
+  const docCountBadge = document.getElementById('doc-count-badge');
   const activeTitleEl = document.getElementById('doc-active-title');
   const readerStage = document.getElementById('reader-stage');
   const pdfControls = document.getElementById('pdf-controls');
@@ -25,6 +28,8 @@ window.ReaderApp = (function () {
   const btnPasteClipNotes = document.getElementById('btn-paste-clip-notes');
   const btnSendToNotes = document.getElementById('btn-send-to-notes');
   const btnOpenDriveExt = document.getElementById('btn-open-drive-ext');
+  const btnExportDocs = document.getElementById('btn-export-docs');
+  const importDocsInput = document.getElementById('import-docs-input');
 
   const gdriveNameInput = document.getElementById('gdrive-name-input');
   const gdriveUrlInput = document.getElementById('gdrive-url-input');
@@ -34,38 +39,213 @@ window.ReaderApp = (function () {
   let activeDocId = null;
   let pdfScale = 1.25;
   let pdfTextMode = false;
+  let idbPromise = null;
 
-  function loadSavedDriveDocs() {
+  // ==================== IndexedDB Persistence ====================
+  function openArchiveDb() {
+    if (idbPromise) return idbPromise;
+    idbPromise = new Promise((resolve) => {
+      if (!window.indexedDB) {
+        resolve(null);
+        return;
+      }
+      try {
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+    return idbPromise;
+  }
+
+  async function idbPutDoc(record) {
+    const db = await openArchiveDb();
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(record);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    });
+  }
+
+  async function idbDeleteDoc(id) {
+    const db = await openArchiveDb();
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
+  async function idbGetAllDocs() {
+    const db = await openArchiveDb();
+    if (!db) return [];
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).getAll();
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => resolve([]);
+      } catch {
+        resolve([]);
+      }
+    });
+  }
+
+  // ==================== Dual Persistence (localStorage + IndexedDB) ====================
+  function persistDriveMirror() {
+    let ok = false;
+    try {
+      const driveOnly = docs
+        .filter(d => d.type === 'gdrive')
+        .map(d => ({
+          id: d.id,
+          name: d.name,
+          type: 'gdrive',
+          kind: d.kind,
+          fileId: d.fileId,
+          embedUrl: d.embedUrl,
+          openUrl: d.openUrl,
+          savedAt: d.savedAt || Date.now()
+        }));
+      localStorage.setItem(GDRIVE_STORAGE_KEY, JSON.stringify(driveOnly));
+      if (activeDocId) {
+        localStorage.setItem(ACTIVE_DOC_KEY, activeDocId);
+      } else {
+        localStorage.removeItem(ACTIVE_DOC_KEY);
+      }
+      ok = true;
+    } catch (err) {
+      console.warn('localStorage persist warning:', err);
+    }
+    return ok;
+  }
+
+  async function saveDocToArchive(doc) {
+    const lsOk = persistDriveMirror();
+    let record = null;
+    if (doc.type === 'gdrive') {
+      record = {
+        id: doc.id,
+        name: doc.name,
+        type: 'gdrive',
+        kind: doc.kind,
+        fileId: doc.fileId,
+        embedUrl: doc.embedUrl,
+        openUrl: doc.openUrl,
+        savedAt: doc.savedAt || Date.now()
+      };
+    } else if (doc.type === 'text') {
+      record = {
+        id: doc.id,
+        name: doc.name,
+        type: 'text',
+        content: doc.content,
+        savedAt: doc.savedAt || Date.now()
+      };
+    } else if (doc.type === 'pdf' && doc.rawBytes) {
+      record = {
+        id: doc.id,
+        name: doc.name,
+        type: 'pdf',
+        rawBytes: doc.rawBytes,
+        savedAt: doc.savedAt || Date.now()
+      };
+    }
+    const idbOk = record ? await idbPutDoc(record) : false;
+    return lsOk || idbOk;
+  }
+
+  async function restoreArchive() {
+    const byId = new Map();
+
+    // 1. Load from localStorage mirror first (fast, synchronous)
     try {
       const raw = localStorage.getItem(GDRIVE_STORAGE_KEY);
       const saved = raw ? JSON.parse(raw) : [];
       if (Array.isArray(saved)) {
         saved.forEach(item => {
           if (item && item.fileId && item.embedUrl) {
-            docs.push(item);
+            const id = item.id || ('gdrive_' + item.fileId);
+            byId.set(id, { ...item, id, type: 'gdrive' });
           }
         });
       }
     } catch {
-      // ignore storage errors
-    }
-  }
-
-  function persistDriveDocs() {
-    try {
-      const driveOnly = docs.filter(d => d.type === 'gdrive');
-      localStorage.setItem(GDRIVE_STORAGE_KEY, JSON.stringify(driveOnly));
-    } catch {
       // ignore
     }
+
+    // 2. Load from IndexedDB (includes Drive docs, local text files, and local PDFs)
+    const idbItems = await idbGetAllDocs();
+    for (const item of idbItems) {
+      if (!item || !item.id) continue;
+      if (item.type === 'gdrive' && item.fileId && item.embedUrl) {
+        byId.set(item.id, item);
+      } else if (item.type === 'text' && typeof item.content === 'string') {
+        byId.set(item.id, item);
+      } else if (item.type === 'pdf' && item.rawBytes) {
+        byId.set(item.id, {
+          id: item.id,
+          name: item.name,
+          type: 'pdf',
+          rawBytes: item.rawBytes,
+          pdfDoc: null,
+          currentPage: 1,
+          numPages: 0,
+          savedAt: item.savedAt || 0
+        });
+      }
+    }
+
+    docs = Array.from(byId.values()).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+
+    // Sync Drive docs back into both stores so they stay aligned
+    persistDriveMirror();
+
+    // Restore last opened document automatically
+    try {
+      const lastId = localStorage.getItem(ACTIVE_DOC_KEY);
+      if (lastId && docs.some(d => d.id === lastId)) {
+        activeDocId = lastId;
+      } else if (docs.length > 0) {
+        activeDocId = docs[0].id;
+      }
+    } catch {
+      if (docs.length > 0) activeDocId = docs[0].id;
+    }
+
+    renderDocList();
+    if (activeDocId) {
+      renderActiveDoc();
+    }
   }
 
+  // ==================== Google Drive URL Parser ====================
   function parseGoogleDriveUrl(rawInput) {
     const str = String(rawInput || '').trim();
     if (!str) return null;
 
-    // Google Docs: https://docs.google.com/document/d/<ID>/...
-    let m = str.match(/docs\.google\.com\/document\/d\/([a-zA-Z0-9_-]{10,})/);
+    // Google Docs (supports /u/0/ multi-account URLs)
+    let m = str.match(/docs\.google\.com\/document\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]{10,})/);
     if (m) {
       return {
         fileId: m[1],
@@ -76,7 +256,7 @@ window.ReaderApp = (function () {
     }
 
     // Google Sheets
-    m = str.match(/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]{10,})/);
+    m = str.match(/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]{10,})/);
     if (m) {
       return {
         fileId: m[1],
@@ -87,7 +267,7 @@ window.ReaderApp = (function () {
     }
 
     // Google Slides
-    m = str.match(/docs\.google\.com\/presentation\/d\/([a-zA-Z0-9_-]{10,})/);
+    m = str.match(/docs\.google\.com\/presentation\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]{10,})/);
     if (m) {
       return {
         fileId: m[1],
@@ -97,8 +277,8 @@ window.ReaderApp = (function () {
       };
     }
 
-    // Google Drive file: /file/d/<ID>/... or ?id=<ID>
-    m = str.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]{10,})/)
+    // Google Drive file (/file/d/<ID>, /file/u/0/d/<ID>, ?id=<ID>)
+    m = str.match(/drive\.google\.com\/file\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]{10,})/)
       || str.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
     if (m) {
       return {
@@ -109,7 +289,7 @@ window.ReaderApp = (function () {
       };
     }
 
-    // Bare File ID (at least 15 valid ID characters, no spaces/slashes)
+    // Bare File ID
     if (/^[a-zA-Z0-9_-]{15,}$/.test(str)) {
       return {
         fileId: str,
@@ -128,8 +308,7 @@ window.ReaderApp = (function () {
         'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    loadSavedDriveDocs();
-    renderDocList();
+    restoreArchive();
 
     fileInput.addEventListener('change', (e) => {
       handleFiles(e.target.files);
@@ -174,9 +353,16 @@ window.ReaderApp = (function () {
     btnCopySelection.addEventListener('click', copySelection);
     btnPasteClipNotes.addEventListener('click', pasteClipboardToNotes);
     btnSendToNotes.addEventListener('click', sendSelectionToNotes);
+
+    if (btnExportDocs) {
+      btnExportDocs.addEventListener('click', exportDriveArchiveJson);
+    }
+    if (importDocsInput) {
+      importDocsInput.addEventListener('change', importDriveArchiveJson);
+    }
   }
 
-  function loadFromGoogleDrive() {
+  async function loadFromGoogleDrive() {
     const rawUrl = gdriveUrlInput.value.trim();
     const parsed = parseGoogleDriveUrl(rawUrl);
     if (!parsed) {
@@ -190,36 +376,40 @@ window.ReaderApp = (function () {
       : `Drive PDF/File (${parsed.fileId.slice(0, 8)}…)`;
     const name = customName || defaultLabel;
 
-    // Avoid duplicate if same fileId already added
     const existing = docs.find(d => d.type === 'gdrive' && d.fileId === parsed.fileId);
     if (existing) {
       if (customName) existing.name = customName;
+      existing.savedAt = Date.now();
       activeDocId = existing.id;
-      persistDriveDocs();
+      await saveDocToArchive(existing);
       renderDocList();
       renderActiveDoc();
-      window.App.toast(`Documento Drive aperto: ${existing.name}`);
+      window.App.toast(`Documento Drive aggiornato in archivio: ${existing.name}`);
       return;
     }
 
-    const id = 'gdrive_' + Date.now();
-    docs.unshift({
-      id,
+    const newDoc = {
+      id: 'gdrive_' + Date.now(),
       name,
       type: 'gdrive',
       kind: parsed.kind,
       fileId: parsed.fileId,
       embedUrl: parsed.embedUrl,
-      openUrl: parsed.openUrl
-    });
+      openUrl: parsed.openUrl,
+      savedAt: Date.now()
+    };
 
-    activeDocId = id;
+    docs.unshift(newDoc);
+    activeDocId = newDoc.id;
     gdriveNameInput.value = '';
     gdriveUrlInput.value = '';
-    persistDriveDocs();
+
+    const saved = await saveDocToArchive(newDoc);
     renderDocList();
     renderActiveDoc();
-    window.App.toast(`Caricato da Google Drive: ${name}`);
+    window.App.toast(saved
+      ? `Salvato in archivio: ${name}`
+      : `Aperto ${name} (attenzione: memoria browser bloccata in modalità privata)`);
   }
 
   async function handleFiles(fileList) {
@@ -236,31 +426,39 @@ window.ReaderApp = (function () {
         }
         try {
           const arrayBuffer = await file.arrayBuffer();
+          const rawCopy = arrayBuffer.slice(0);
           const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-          docs.push({
+          const docObj = {
             id,
             name: file.name,
             type: 'pdf',
+            rawBytes: rawCopy,
             pdfDoc,
             currentPage: 1,
-            numPages: pdfDoc.numPages
-          });
+            numPages: pdfDoc.numPages,
+            savedAt: Date.now()
+          };
+          docs.unshift(docObj);
           activeDocId = id;
-          window.App.toast(`PDF caricato: ${file.name} (${pdfDoc.numPages} pagine)`);
+          await saveDocToArchive(docObj);
+          window.App.toast(`PDF salvato in archivio: ${file.name} (${pdfDoc.numPages} pagine)`);
         } catch (err) {
           console.error(err);
           window.App.toast(`Impossibile aprire il PDF: ${file.name}`);
         }
       } else {
         const text = await file.text();
-        docs.push({
+        const docObj = {
           id,
           name: file.name,
           type: 'text',
-          content: text
-        });
+          content: text,
+          savedAt: Date.now()
+        };
+        docs.unshift(docObj);
         activeDocId = id;
-        window.App.toast(`Documento caricato: ${file.name}`);
+        await saveDocToArchive(docObj);
+        window.App.toast(`Documento salvato in archivio: ${file.name}`);
       }
     }
 
@@ -268,9 +466,72 @@ window.ReaderApp = (function () {
     renderActiveDoc();
   }
 
+  function exportDriveArchiveJson() {
+    const driveOnly = docs.filter(d => d.type === 'gdrive').map(d => ({
+      name: d.name,
+      kind: d.kind,
+      fileId: d.fileId,
+      embedUrl: d.embedUrl,
+      openUrl: d.openUrl
+    }));
+    if (driveOnly.length === 0) {
+      window.App.toast('Nessun documento Google Drive in archivio da esportare.');
+      return;
+    }
+    const blob = new Blob([JSON.stringify(driveOnly, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `archivio_drive_modellismo_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    window.App.toast(`Esportati ${driveOnly.length} link Drive (.JSON)`);
+  }
+
+  function importDriveArchiveJson(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!Array.isArray(parsed)) throw new Error('Formato non valido');
+        let added = 0;
+        for (const item of parsed) {
+          if (item && item.fileId && item.embedUrl && !docs.some(d => d.fileId === item.fileId)) {
+            const docObj = {
+              id: 'gdrive_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+              name: item.name || `Drive File (${item.fileId.slice(0, 8)}…)`,
+              type: 'gdrive',
+              kind: item.kind || 'drive-file',
+              fileId: item.fileId,
+              embedUrl: item.embedUrl,
+              openUrl: item.openUrl || `https://drive.google.com/file/d/${item.fileId}/view`,
+              savedAt: Date.now()
+            };
+            docs.unshift(docObj);
+            await saveDocToArchive(docObj);
+            added++;
+          }
+        }
+        renderDocList();
+        window.App.toast(`Importati ${added} documenti Drive in archivio!`);
+      } catch {
+        window.App.toast('Errore: file JSON non valido.');
+      }
+      importDocsInput.value = '';
+    };
+    reader.readAsText(file);
+  }
+
   function renderDocList() {
+    if (docCountBadge) {
+      docCountBadge.textContent = docs.length;
+    }
     if (docs.length === 0) {
-      docListEl.innerHTML = `<p class="empty-msg">Nessun documento caricato. Carica un file dal PC o incolla un link Google Drive qui sopra.</p>`;
+      docListEl.innerHTML = `<p class="empty-msg">Nessun documento in archivio. Carica un file dal PC o incolla un link Google Drive qui sopra.</p>`;
       return;
     }
 
@@ -281,22 +542,38 @@ window.ReaderApp = (function () {
       item.className = `doc-item${d.id === activeDocId ? ' active' : ''}`;
       item.innerHTML = `
         <span class="doc-item-name" title="${escapeHtml(d.name)}">${icon} ${escapeHtml(d.name)}</span>
-        <button type="button" class="doc-remove" title="Rimuovi">&times;</button>
+        <div class="doc-item-actions">
+          <button type="button" class="doc-action-btn doc-rename" title="Rinomina">✏️</button>
+          <button type="button" class="doc-action-btn doc-remove" title="Rimuovi dall'archivio">&times;</button>
+        </div>
       `;
       item.addEventListener('click', (e) => {
-        if (e.target.closest('.doc-remove')) return;
+        if (e.target.closest('.doc-action-btn')) return;
         activeDocId = d.id;
+        persistDriveMirror();
         renderDocList();
         renderActiveDoc();
       });
-      item.querySelector('.doc-remove').addEventListener('click', () => {
+      item.querySelector('.doc-rename').addEventListener('click', async () => {
+        const nextName = prompt('Nuovo nome per questo documento in archivio:', d.name);
+        if (nextName && nextName.trim()) {
+          d.name = nextName.trim();
+          await saveDocToArchive(d);
+          renderDocList();
+          if (activeDocId === d.id) activeTitleEl.textContent = d.name;
+          window.App.toast('Nome aggiornato in archivio!');
+        }
+      });
+      item.querySelector('.doc-remove').addEventListener('click', async () => {
         docs = docs.filter(x => x.id !== d.id);
         if (activeDocId === d.id) {
           activeDocId = docs[0]?.id || null;
         }
-        persistDriveDocs();
+        await idbDeleteDoc(d.id);
+        persistDriveMirror();
         renderDocList();
         renderActiveDoc();
+        window.App.toast('Documento rimosso dall\'archivio');
       });
       docListEl.appendChild(item);
     });
@@ -336,7 +613,7 @@ window.ReaderApp = (function () {
       readerStage.innerHTML = `
         <div class="gdrive-iframe-wrap">
           <div class="gdrive-tip-bar">
-            ☁️ <strong>Documento Google Drive</strong> — Seleziona qualsiasi parte di testo nel riquadro qui sotto, premi <code>Ctrl+C</code> e poi clicca <strong>"📥 Incolla Copiato → Appunti"</strong> in alto per trasferirlo subito in <em>Appunti &amp; Miscele</em>.
+            ☁️ <strong>Documento Google Drive salvato in archivio</strong> — Seleziona qualsiasi parte di testo qui sotto, premi <code>Ctrl+C</code> e clicca <strong>"📥 Incolla Copiato → Appunti"</strong> per trasferirlo subito in <em>Appunti &amp; Miscele</em>.
           </div>
           <iframe class="gdrive-iframe" src="${escapeHtml(doc.embedUrl)}" allow="autoplay" title="${escapeHtml(doc.name)}"></iframe>
         </div>
@@ -352,7 +629,18 @@ window.ReaderApp = (function () {
       return;
     }
 
-    // Local PDF rendering
+    // Local PDF rendering (lazy-load PDF.js document from archived rawBytes if restored from IndexedDB)
+    if (!doc.pdfDoc && doc.rawBytes) {
+      if (!window.pdfjsLib) {
+        readerStage.innerHTML = `<div class="reader-placeholder"><p>PDF.js non disponibile offline.</p></div>`;
+        return;
+      }
+      const copy = doc.rawBytes.slice(0);
+      doc.pdfDoc = await window.pdfjsLib.getDocument({ data: copy }).promise;
+      doc.numPages = doc.pdfDoc.numPages;
+      doc.currentPage = doc.currentPage || 1;
+    }
+
     pdfControls.hidden = false;
     pdfPageInfo.textContent = `${doc.currentPage} / ${doc.numPages}`;
     pdfPrev.disabled = doc.currentPage <= 1;
@@ -382,7 +670,6 @@ window.ReaderApp = (function () {
       return;
     }
 
-    // Canvas + Selectable Text Layer
     const viewport = page.getViewport({ scale: pdfScale });
     readerStage.innerHTML = '';
 
