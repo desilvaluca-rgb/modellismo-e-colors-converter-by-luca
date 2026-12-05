@@ -60,8 +60,42 @@ window.App = (function () {
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
   }
 
+  function initPwa() {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const installBtn = document.getElementById('btn-install-pwa');
+    let deferredPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (installBtn) installBtn.hidden = false;
+    });
+
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          toast('App installata sulla schermata Home! 📲');
+        }
+        deferredPrompt = null;
+        installBtn.hidden = true;
+      });
+    }
+
+    window.addEventListener('appinstalled', () => {
+      if (installBtn) installBtn.hidden = true;
+      toast('ModelColor installata come App! 🎉');
+    });
+  }
+
   function init() {
     initTheme();
+    initPwa();
     navTabs.forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
