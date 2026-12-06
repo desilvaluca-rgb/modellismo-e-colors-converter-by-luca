@@ -24,7 +24,7 @@ window.ConverterApp = (function () {
 
   let activeCatFilter = 'all';
 
-  const ACRYLIC_BRANDS = ['ak', 'tamiya', 'mrHobby', 'vallejo', 'lifecolor', 'hataka', 'modelMasterAcryl'];
+  const ACRYLIC_BRANDS = ['ak', 'mrPaint', 'tamiya', 'mrHobby', 'vallejo', 'lifecolor', 'hataka', 'modelMasterAcryl'];
   const ENAMEL_BRANDS = ['humbrol', 'revell', 'modelMasterEnamel'];
 
   function norm(str) {
@@ -104,10 +104,12 @@ window.ConverterApp = (function () {
     const db = window.COLOR_DB || [];
     const humbrolCount = db.filter(c => c.humbrol).length;
     const revellCount = db.filter(c => c.revell).length;
+    const mrpCount = db.filter(c => c.mrPaint).length;
     const tamiyaCount = db.filter(c => c.tamiya).length;
     const vallejoCount = db.filter(c => c.vallejo).length;
     dbStats.innerHTML = `
       <span class="stat-pill"><strong>${db.length}</strong> Colori totali</span>
+      <span class="stat-pill"><strong>${mrpCount}</strong> Mr. Paint</span>
       <span class="stat-pill"><strong>${revellCount}</strong> Revell Enamel</span>
       <span class="stat-pill"><strong>${humbrolCount}</strong> Humbrol</span>
       <span class="stat-pill"><strong>${tamiyaCount}</strong> Tamiya</span>
@@ -193,7 +195,7 @@ window.ConverterApp = (function () {
 
     if (brand === 'all') {
       const qNorm = q.replace(/\brml\b/g, 'rlm');
-      const fields = ['ak', 'name', 'standard', 'fs', 'ral', 'rlm', 'mrHobby', 'tamiya', 'vallejo', 'hataka', 'humbrol', 'revell', 'modelMaster', 'lifecolor'];
+      const fields = ['ak', 'name', 'standard', 'fs', 'ral', 'rlm', 'mrHobby', 'mrPaint', 'tamiya', 'vallejo', 'hataka', 'humbrol', 'revell', 'modelMaster', 'lifecolor'];
       for (const f of fields) {
         const tokens = tokenizeCode(row[f]);
         if (tokens.includes(qNorm)) return 3;
@@ -233,9 +235,9 @@ window.ConverterApp = (function () {
       const qNum = String(parseInt(q, 10));
       if (tokens.some(t => /^\d+$/.test(t) && String(parseInt(t, 10)) === qNum)) return 3;
     }
-    // Strip prefixes like XF-, HTK-_, RC, C, H for forgiving lookup
-    const strippedTokens = tokens.map(t => t.replace(/^(xf-|x-|htk-_|htk-|rc|ua|lc|c|h)/, ''));
-    const strippedQ = q.replace(/^(xf-|x-|htk-_|htk-|rc|ua|lc|c|h)/, '');
+    // Strip prefixes like XF-, HTK-_, MRP-, RC, C, H for forgiving lookup (and leading zeros)
+    const strippedTokens = tokens.map(t => t.replace(/^(xf-|x-|htk-_|htk-|mrp-|mrp|rc|ua|lc|c|h)/, '').replace(/^0+(\d)/, '$1'));
+    const strippedQ = q.replace(/^(xf-|x-|htk-_|htk-|mrp-|mrp|rc|ua|lc|c|h)/, '').replace(/^0+(\d)/, '$1');
     if (strippedQ && strippedTokens.includes(strippedQ)) return 2;
     if (norm(val).includes(q)) return 1;
     return 0;
@@ -434,6 +436,7 @@ window.ConverterApp = (function () {
         row.rlm ? `RLM: ${row.rlm}` : '',
         '--- ACRILICI ---',
         row.ak ? `AK Real Colors: ${row.ak}` : '',
+        row.mrPaint ? `Mr. Paint (MRP): ${row.mrPaint}` : '',
         row.tamiya ? `Tamiya: ${row.tamiya}` : '',
         row.mrHobby ? `Mr. Hobby (GSI): ${row.mrHobby}` : '',
         row.vallejo ? `Vallejo: ${row.vallejo}` : '',
@@ -467,6 +470,7 @@ window.ConverterApp = (function () {
         <td><strong>${escapeHtml(r.name)}</strong></td>
         <td>${escapeHtml(r.standard || '—')}</td>
         <td>${escapeHtml(r.mrHobby || '—')}</td>
+        <td><code>${escapeHtml(r.mrPaint || '—')}</code></td>
         <td>${escapeHtml(r.tamiya || '—')}</td>
         <td>${escapeHtml(r.vallejo || '—')}</td>
         <td>${escapeHtml(r.hataka || '—')}</td>

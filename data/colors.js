@@ -58,6 +58,15 @@ window.BRAND_META = {
     dilType: 'acrylic-alcohol',
     hint: 'Es. C33, H12, H403, C304, H70'
   },
+  mrPaint: {
+    key: 'mrPaint',
+    label: 'Mr. Paint (MRP)',
+    category: 'acrylic-alcohol',
+    categoryLabel: 'Acrilico Lacca (pre-diluito aerografo)',
+    thinner: 'Lacquer Thinner / Alcool Isopropilico',
+    dilType: 'acrylic-alcohol',
+    hint: 'Es. MRP-005, MRP-037, MRP-038, MRP-050, MRP-064, MRP-110'
+  },
   vallejo: {
     key: 'vallejo',
     label: 'Vallejo',
@@ -778,6 +787,131 @@ function extractStandardParts(name, stdStr, akCode) {
   return { fs, ral, rlm, combinedStd };
 }
 
+// Official Mr. Paint (MRP) acrylic lacquer equivalents mapped onto AK Real Colors / FS / RAL / RLM / RAF
+const MRP_BY_AK = {
+  // Basic, Metallics & Clears
+  RC001: 'MRP-005', // Basic Black / Flat Black
+  RC004: 'MRP-004', // Basic White / Flat White
+  RC005: 'MRP-006', // Signal Red / Basic Red
+  RC006: 'MRP-006', // Red
+  RC007: 'MRP-007', // Yellow
+  RC009: 'MRP-010', // Orange
+  RC010: 'MRP-011', // Blue
+  RC012: 'MRP-012', // Green
+  RC015: 'MRP-008', // Gun Metal / Metallic Dark Iron
+  RC020: 'MRP-009', // White Aluminium (Metallic)
+  RC022: 'MRP-173', // Tyre / Rubber Black
+  RC500: 'MRP-127', // Super Clear Matt Varnish
+  RC501: 'MRP-126', // Super Clear Semi-Matt Varnish
+  RC502: 'MRP-048', // Super Clear Gloss Varnish
+  RC503: 'MRP-074', // Clear Red
+  RC504: 'MRP-075', // Clear Blue
+  RC505: 'MRP-076', // Clear Green
+  RC506: 'MRP-073', // Clear Orange
+  RC507: 'MRP-072', // Clear Yellow
+  RC508: 'MRP-130', // Clear Smoke
+
+  // German WWII Armor (RAL) & Modern NATO
+  RC046: 'MRP-033', // RAL 1001 Elfenbein / Ivory
+  RC047: 'MRP-035', // RAL 6003 Olivgrün
+  RC057: 'MRP-034', // RAL 7021 Dunkelgrau / Tank Grey
+  RC060: 'MRP-037', // RAL 7028 Dunkelgelb
+  RC061: 'MRP-037', // RAL 7028 Dunkelgelb 1944
+  RC068: 'MRP-036', // RAL 8017 Rotbraun
+  RC080: 'MRP-078', // RAL 6031 NATO Green
+  RC081: 'MRP-079', // RAL 8027 NATO Brown
+  RC082: 'MRP-077', // RAL 9021 NATO Black
+  RC086: 'MRP-080', // RAL 6014 Gelboliv
+  RC087: 'MRP-080', // RAL 6014 Gelboliv Late
+  RC214: 'MRP-044', // RAL 7035 Light Grey
+
+  // US Aviation, Navy & Armor (Federal Standard)
+  RC023: 'MRP-138', // Olive Drab No.9 / 41
+  RC026: 'MRP-234', // FS 34087 Olive Drab
+  RC027: 'MRP-104', // FS 34079 Forest Green
+  RC028: 'MRP-131', // FS 34151 Interior Green
+  RC083: 'MRP-105', // FS 34102 Medium Green
+  RC220: 'MRP-098', // FS 16440 Light Gull Grey
+  RC221: 'MRP-099', // FS 16473 ADC Grey
+  RC222: 'MRP-135', // FS 17875 Insignia White
+  RC225: 'MRP-103', // FS 30219 Dark Tan
+  RC226: 'MRP-140', // FS 33531 Sand
+  RC227: 'MRP-141', // FS 33613 Radome Tan
+  RC230: 'MRP-106', // FS 34092 Euro I Dark Green
+  RC235: 'MRP-136', // FS 35164 Intermediate Blue
+  RC237: 'MRP-096', // FS 35237 Medium Grey
+  RC239: 'MRP-095', // FS 35450 Air Superiority Blue
+  RC243: 'MRP-041', // FS 36081 Engine / Dark Grey
+  RC244: 'MRP-040', // FS 36118 Gunship Grey
+  RC245: 'MRP-280', // FS 36170 Have Glass Grey
+  RC246: 'MRP-094', // FS 36176 Mod Eagle Dark Grey
+  RC247: 'MRP-093', // FS 36231 Dark Gull Grey
+  RC249: 'MRP-039', // FS 36270 Medium Grey
+  RC251: 'MRP-097', // FS 36320 Dark Ghost Grey
+  RC252: 'MRP-038', // FS 36375 Light Ghost Grey
+  RC253: 'MRP-100', // FS 36495 Light Grey
+  RC254: 'MRP-102', // FS 36622 Camouflage Grey
+  RC257: 'MRP-137', // FS 35042 Sea Blue
+  RC258: 'MRP-137', // FS 35045 Dark Sea Blue
+  RC259: 'MRP-138', // FS 33070 Dark Olive Drab 41
+  RC261: 'MRP-139', // Neutral Grey 43
+  RC263: 'MRP-129', // Zinc Chromate Yellow
+
+  // Luftwaffe RLM
+  RC265: 'MRP-050', // RLM 02 Grau (1938)
+  RC266: 'MRP-050', // RLM 02 Grau (1941)
+  RC267: 'MRP-051', // RLM 04 Gelb
+  RC268: 'MRP-054', // RLM 61 Dunkelbraun
+  RC269: 'MRP-055', // RLM 62 Grün
+  RC270: 'MRP-056', // RLM 63 Lichtgrau
+  RC271: 'MRP-058', // RLM 65 (1938)
+  RC272: 'MRP-058', // RLM 65 (1941)
+  RC273: 'MRP-059', // RLM 66 Schwarzgrau
+  RC274: 'MRP-060', // RLM 70 Schwarzgrün
+  RC275: 'MRP-061', // RLM 71 Dunkelgrün
+  RC276: 'MRP-062', // RLM 72 Grün
+  RC277: 'MRP-063', // RLM 73 Grün
+  RC278: 'MRP-064', // RLM 74 Graugrün
+  RC279: 'MRP-065', // RLM 75 Grauviolett
+  RC280: 'MRP-067', // RLM 78 (1941)
+  RC281: 'MRP-067', // RLM 78 (1942)
+  RC282: 'MRP-068', // RLM 79 (1941)
+  RC283: 'MRP-068', // RLM 79 (1942)
+  RC284: 'MRP-069', // RLM 80 Olivgrün
+  RC320: 'MRP-066', // RLM 76 Version 1
+  RC321: 'MRP-066', // RLM 76 Version 2
+  RC322: 'MRP-261', // RLM 76 Late War
+  RC323: 'MRP-070', // RLM 81 Braunviolett
+  RC324: 'MRP-070', // RLM 81 Version 2
+  RC326: 'MRP-071', // RLM 82 Hellgrün
+  RC327: 'MRP-072', // RLM 83 Dunkelgrün
+  RC339: 'MRP-059', // RLM 66 (1938)
+
+  // Royal Air Force (RAF)
+  RC286: 'MRP-110', // RAF Dark Green
+  RC287: 'MRP-108', // RAF Dark Earth
+  RC288: 'MRP-115', // RAF Ocean Grey
+  RC289: 'MRP-112', // RAF Medium Sea Grey
+  RC290: 'MRP-118', // RAF Sky
+  RC291: 'MRP-120', // RAF Azure Blue
+  RC292: 'MRP-119', // RAF Middle Stone
+  RC293: 'MRP-111', // RAF Interior Grey-Green
+  RC294: 'MRP-109', // RAF Dark Slate Grey
+  RC295: 'MRP-114', // RAF Extra Dark Sea Grey
+  RC296: 'MRP-113', // RAF Dark Sea Grey
+  RC297: 'MRP-117', // RAF PRU Blue
+  RC298: 'MRP-122', // RAF Light Aircraft Grey
+  RC299: 'MRP-121', // RAF Barley Grey
+
+  // Soviet / Russian
+  RC073: 'MRP-025', // Soviet 4BO Protective Green
+  RC206: 'MRP-001', // Russian Cockpit Turquoise
+  RC315: 'MRP-028', // AMT-4 Green
+  RC316: 'MRP-029', // AMT-7 Light Blue
+  RC317: 'MRP-030', // AMT-11 Blue Grey
+  RC318: 'MRP-031'  // AMT-12 Dark Grey
+};
+
 const AK_COLORS = RAW_COLOR_DATA.map(row => {
   const mm = window.splitModelMaster(row[9]);
   const stdParts = extractStandardParts(row[1], row[3], row[0]);
@@ -790,6 +924,7 @@ const AK_COLORS = RAW_COLOR_DATA.map(row => {
     ral: stdParts.ral,
     rlm: stdParts.rlm,
     mrHobby: row[4],
+    mrPaint: MRP_BY_AK[row[0]] || '',
     tamiya: row[5],
     vallejo: row[6],
     hataka: row[7],
@@ -815,6 +950,7 @@ const REVELL_EXTRA_MAPPED = REVELL_EXTRA_CATALOG.map(row => {
     ral: stdParts.ral,
     rlm: stdParts.rlm,
     mrHobby: row[4],
+    mrPaint: '',
     tamiya: row[5],
     vallejo: row[6],
     hataka: row[7],

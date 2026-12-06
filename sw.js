@@ -1,20 +1,20 @@
 /**
  * ModelColor Pro — PWA Service Worker (Network-First with Offline Cache)
  */
-const CACHE_NAME = 'modelcolor-pwa-v9';
+const CACHE_NAME = 'modelcolor-pwa-v10';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=9',
-  './data/colors.js?v=9',
-  './js/auth.js?v=9',
-  './js/converter.js?v=9',
-  './js/dilution.js?v=9',
-  './js/airbrush.js?v=9',
-  './js/notes.js?v=9',
-  './js/reader.js?v=9',
-  './js/app.js?v=9',
+  './css/style.css?v=10',
+  './data/colors.js?v=10',
+  './js/auth.js?v=10',
+  './js/converter.js?v=10',
+  './js/dilution.js?v=10',
+  './js/airbrush.js?v=10',
+  './js/notes.js?v=10',
+  './js/reader.js?v=10',
+  './js/app.js?v=10',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
