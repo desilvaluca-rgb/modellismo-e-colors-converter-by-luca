@@ -101,6 +101,7 @@ window.App = (function () {
     });
 
     window.AuthApp.init();
+    window.BrandTablesApp.init();
     window.ConverterApp.init();
     window.DilutionApp.init();
     window.AirbrushApp.init();

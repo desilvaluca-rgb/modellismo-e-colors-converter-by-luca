@@ -11,6 +11,7 @@ window.ConverterApp = (function () {
   const brandHint = document.getElementById('brand-hint');
   const btnClear = document.getElementById('btn-clear-search');
   const btnSearch = document.getElementById('btn-search-color');
+  const btnOpenBrandTable = document.getElementById('btn-open-brand-table');
   const btnBrowse = document.getElementById('btn-browse-all');
   const btnCloseTable = document.getElementById('btn-close-table');
   const tableFilterInput = document.getElementById('table-filter-input');
@@ -73,6 +74,14 @@ window.ConverterApp = (function () {
 
     btnSearch.addEventListener('click', runSearch);
 
+    if (btnOpenBrandTable) {
+      btnOpenBrandTable.addEventListener('click', () => {
+        if (window.BrandTablesApp && window.BrandTablesApp.openBrandTable) {
+          window.BrandTablesApp.openBrandTable(brandSelect.value);
+        }
+      });
+    }
+
     btnBrowse.addEventListener('click', () => {
       fullTableCard.hidden = !fullTableCard.hidden;
       if (!fullTableCard.hidden) {
@@ -131,9 +140,35 @@ window.ConverterApp = (function () {
     return Array.from(set);
   }
 
+  function getUniqueCodesWithLabelsForBrand(brand) {
+    const map = new Map();
+    for (const row of window.COLOR_DB) {
+      const val = row[brand];
+      if (!val) continue;
+      const itName = window.translateColorNameIt ? window.translateColorNameIt(row.name) : row.name;
+      if (brand === 'standard' || brand === 'name') {
+        if (!map.has(val)) map.set(val, itName);
+      } else {
+        val.split('/').map(s => s.trim()).filter(Boolean).forEach(code => {
+          if (!map.has(code)) map.set(code, itName);
+        });
+      }
+    }
+    return map;
+  }
+
   function updateBrandHelpers() {
     const brand = brandSelect.value;
     const meta = window.BRAND_META[brand];
+
+    if (btnOpenBrandTable) {
+      if (window.BrandTablesApp && window.BrandTablesApp.hasBrand(brand)) {
+        btnOpenBrandTable.textContent = `🎨 Tabella ${window.BrandTablesApp.getBrandLabel(brand)}`;
+      } else {
+        btnOpenBrandTable.textContent = '🎨 Tabelle Ditte';
+      }
+    }
+
     if (meta) {
       brandHint.textContent = `${meta.categoryLabel} — ${meta.hint}`;
     } else if (brand === 'fs') {
@@ -145,9 +180,9 @@ window.ConverterApp = (function () {
     } else if (brand === 'standard') {
       brandHint.textContent = 'Es. RAL 7028, FS 34087, RLM 02, BS381C/241';
     } else if (brand === 'name') {
-      brandHint.textContent = 'Es. Olive Drab, RLM 02, Dunkelgelb, RAF Dark Green';
+      brandHint.textContent = 'Es. Bianco, Nero, Olive Drab, RLM 02, Dunkelgelb, RAF Dark Green';
     } else {
-      brandHint.textContent = 'Cerca per qualsiasi codice, standard (FS/RAL/RLM) o nome in tutte le marche.';
+      brandHint.textContent = 'Cerca per qualsiasi codice, standard (FS/RAL/RLM) o nome (anche in italiano) in tutte le marche.';
     }
 
     datalist.innerHTML = '';
@@ -158,7 +193,8 @@ window.ConverterApp = (function () {
       return;
     }
 
-    const codes = getUniqueCodesForBrand(brand);
+    const codeLabelMap = getUniqueCodesWithLabelsForBrand(brand);
+    const codes = Array.from(codeLabelMap.keys());
     // Sort numerically when numeric
     codes.sort((a, b) => {
       const na = parseFloat(a.replace(/[^0-9.]/g, ''));
@@ -170,6 +206,8 @@ window.ConverterApp = (function () {
     codes.forEach(c => {
       const opt = document.createElement('option');
       opt.value = c;
+      const lbl = codeLabelMap.get(c);
+      if (lbl) opt.label = lbl;
       datalist.appendChild(opt);
     });
 
@@ -180,6 +218,8 @@ window.ConverterApp = (function () {
       btn.type = 'button';
       btn.className = 'quick-code-btn';
       btn.textContent = c;
+      const lbl = codeLabelMap.get(c);
+      if (lbl) btn.title = `${c} — ${lbl}`;
       btn.addEventListener('click', () => {
         codeInput.value = c;
         btnClear.hidden = false;
@@ -203,6 +243,9 @@ window.ConverterApp = (function () {
       for (const f of fields) {
         if (norm(row[f]).includes(qNorm)) return 1;
       }
+      if (window.translateColorNameIt && norm(window.translateColorNameIt(row.name)).includes(qNorm)) {
+        return 1;
+      }
       return 0;
     }
 
@@ -222,6 +265,11 @@ window.ConverterApp = (function () {
       const v = norm(row[brand]);
       if (v === qNorm) return 3;
       if (v.includes(qNorm)) return 2;
+      if (brand === 'name' && window.translateColorNameIt) {
+        const vIt = norm(window.translateColorNameIt(row.name));
+        if (vIt === qNorm) return 3;
+        if (vIt.includes(qNorm)) return 2;
+      }
       return 0;
     }
 
@@ -510,5 +558,23 @@ window.ConverterApp = (function () {
       .replace(/"/g, '&quot;');
   }
 
-  return { init };
+  function openConversion(brand, code) {
+    if (brandSelect && brand) {
+      brandSelect.value = brand;
+      updateBrandHelpers();
+    }
+    if (codeInput) {
+      codeInput.value = code || '';
+      btnClear.hidden = !codeInput.value.trim();
+    }
+    if (window.App && window.App.switchTab) {
+      window.App.switchTab('converter');
+    }
+    runSearch();
+    if (resultsContainer) {
+      resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  return { init, openConversion };
 })();

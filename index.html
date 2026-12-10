@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=10" />
+  <link rel="stylesheet" href="css/style.css?v=11" />
   <!-- PDF.js for reading uploaded PDFs with selectable text -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 </head>
@@ -62,6 +62,9 @@
       <nav class="main-nav" role="tablist" aria-label="Sezioni principali">
         <button class="nav-tab active" data-tab="converter" role="tab" aria-selected="true">
           <span class="tab-ico">🔄</span> Convertitore
+        </button>
+        <button class="nav-tab" data-tab="brand-tables" role="tab" aria-selected="false">
+          <span class="tab-ico">🎨</span> Tabelle Ditte
         </button>
         <button class="nav-tab" data-tab="dilution" role="tab" aria-selected="false">
           <span class="tab-ico">💧</span> Diluizione
@@ -144,7 +147,8 @@
 
             <div class="form-group search-btn-wrap">
               <button type="button" id="btn-search-color" class="btn btn-primary">🔍 Cerca Corrispondenze</button>
-              <button type="button" id="btn-browse-all" class="btn btn-secondary">📋 Mostra Tabella</button>
+              <button type="button" id="btn-open-brand-table" class="btn btn-secondary" title="Apri la tabella colori con i numeri della ditta selezionata">🎨 Tabella Humbrol</button>
+              <button type="button" id="btn-browse-all" class="btn btn-ghost">📋 Tabella Completa</button>
             </div>
           </div>
 
@@ -199,6 +203,57 @@
                 </tr>
               </thead>
               <tbody id="full-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 1B: BRAND COLOR TABLES ==================== -->
+      <section id="tab-brand-tables" class="tab-panel" role="tabpanel">
+        <div class="section-header">
+          <div>
+            <h2>Tabelle Colori per Ditta (Numero &amp; Nome)</h2>
+            <p class="muted">Consulta l'elenco completo dei colori per ogni ditta e standard presente nella tendina, con il corrispondente <strong>numero / codice ufficiale della ditta</strong> (es. <strong>Humbrol Bianco Opaco → n° 34</strong>). Clicca una riga per convertirla subito in tutte le altre marche.</p>
+          </div>
+        </div>
+
+        <!-- Brand Selector Card -->
+        <div class="card brand-selector-card">
+          <div id="brand-tables-selector" class="brand-tables-selector"></div>
+        </div>
+
+        <!-- Active Brand Catalog Table Card -->
+        <div class="card brand-table-card">
+          <div id="brand-table-banner" class="brand-table-banner"></div>
+
+          <div class="brand-toolbar">
+            <div class="input-with-clear brand-filter-wrap">
+              <input type="text" id="brand-table-filter" placeholder="Filtra per colore o numero (es. bianco, nero, rosso, verde, 34, XF-2)..." autocomplete="off" />
+              <button type="button" id="btn-clear-brand-filter" class="clear-btn" title="Pulisci filtro" hidden>&times;</button>
+            </div>
+
+            <div class="brand-sort-controls">
+              <span class="filter-label">Ordina:</span>
+              <button type="button" id="btn-sort-code" class="chip active">🔢 Per Numero</button>
+              <button type="button" id="btn-sort-name" class="chip">🔤 Per Nome (A–Z)</button>
+            </div>
+          </div>
+
+          <div id="brand-table-count" class="brand-table-count muted"></div>
+
+          <div class="table-scroll brand-table-scroll">
+            <table class="conversion-table brand-catalog-table">
+              <thead>
+                <tr>
+                  <th>Tinta</th>
+                  <th id="brand-table-code-heading">N° Colore</th>
+                  <th>Colore (Italiano)</th>
+                  <th>Nome Originale / Catalogo</th>
+                  <th>Standard</th>
+                  <th>Azioni</th>
+                </tr>
+              </thead>
+              <tbody id="brand-table-body"></tbody>
             </table>
           </div>
         </div>
@@ -611,13 +666,14 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script src="data/colors.js?v=10"></script>
-  <script src="js/auth.js?v=10"></script>
-  <script src="js/converter.js?v=10"></script>
-  <script src="js/dilution.js?v=10"></script>
-  <script src="js/airbrush.js?v=10"></script>
-  <script src="js/notes.js?v=10"></script>
-  <script src="js/reader.js?v=10"></script>
-  <script src="js/app.js?v=10"></script>
+  <script src="data/colors.js?v=11"></script>
+  <script src="js/auth.js?v=11"></script>
+  <script src="js/brandTables.js?v=11"></script>
+  <script src="js/converter.js?v=11"></script>
+  <script src="js/dilution.js?v=11"></script>
+  <script src="js/airbrush.js?v=11"></script>
+  <script src="js/notes.js?v=11"></script>
+  <script src="js/reader.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
 </body>
 </html>
